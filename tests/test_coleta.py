@@ -3,9 +3,10 @@ import unittest
 from pathlib import Path
 
 from resultado_uem.coleta import ColetaErro, coletar, descobrir_listas
-from resultado_uem.config import INVERNO_2026
+from resultado_uem.config import INVERNO_2026, Edicao
 
 FIXTURE = Path(__file__).parent / "fixtures" / "listao_inv_2026.html"
+FIXTURE_2025 = Path(__file__).parent / "fixtures" / "listao_inv_2025.html"
 PDF = b"%PDF-1.4 conteudo"
 
 
@@ -30,6 +31,16 @@ class FetcherFalso:
 class DescobertaTest(unittest.TestCase):
     def test_84_listas(self):
         self.assertEqual(len(descobrir_listas(INVERNO_2026, FetcherFalso())), 84)
+
+    def test_83_listas_sem_aspas_iso(self):
+        f = FetcherFalso(indice=FIXTURE_2025.read_bytes())
+        self.assertEqual(len(descobrir_listas(Edicao("INV", 2025), f)), 83)
+
+    def test_formas_de_aspas(self):
+        for trecho in ('href="LG1.pdf"', "href='LG1.pdf'", "href=LG1.pdf"):
+            html = f"<a {trecho}>x</a><a href=http://x.br/index.html>y</a>".encode()
+            self.assertEqual(descobrir_listas(INVERNO_2026, FetcherFalso(indice=html)),
+                             ["LG1.pdf"], trecho)
 
     def test_indice_indisponivel(self):
         f = FetcherFalso(indice=None)

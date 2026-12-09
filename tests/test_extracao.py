@@ -62,6 +62,14 @@ class CandidatoTest(unittest.TestCase):
         self.assertNotIn("*", c.situacao.raw)
         self.assertEqual(c.situacao.opcao, 2)
 
+    def test_empate_colado_ao_escore(self):
+        c = interpretar_candidato(
+            "11111-1   FULANO DE TAL   154.8   111.0   265.8*      7   L.Espera 1a. Op. (Univ)")
+        self.assertEqual(c.final, 265.8)
+        self.assertTrue(c.empate)
+        self.assertEqual(c.clas, 7)
+        self.assertEqual(c.situacao.raw, "L.Espera 1a. Op. (Univ)")
+
     def test_ausente(self):
         c = interpretar_candidato("10000-1   FULANO DE TAL   AUS   AUS   AUS   9   L.Espera 1a. Op. (Univ)")
         self.assertTrue(c.ausente)
@@ -81,6 +89,14 @@ class SituacaoTest(unittest.TestCase):
         self._verifica("Ct.Soc.Neg-2", "aprovado", 2, "social-negros")
         self._verifica("L.Espera 3a. Op. (Ct.PcD)", "lista-espera", 3, "pcd")
         self._verifica("Ap.Univ-1**<-Ct.PcD", "aprovado", 1, "universal", "pcd")
+
+    def test_aproveitamento_da_propria_universal(self):
+        self._verifica("Ap.Univ-3**<-Ap.Univ", "aprovado", 3, "universal", "universal")
+
+    def test_origem_desconhecida_continua_erro(self):
+        for raw in ("Ap.Univ-1**<-Ct.Xyz", "Ap.Univ-1**<-Ap.Outra", "Ap.Univ-1**<-Univ"):
+            with self.assertRaises(ExtracaoErro, msg=raw):
+                interpretar_situacao(raw)
 
     def test_desconhecida(self):
         with self.assertRaises(ExtracaoErro) as ctx:

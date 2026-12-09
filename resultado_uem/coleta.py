@@ -13,7 +13,7 @@ from .config import Edicao
 
 Fetcher = Callable[[str], bytes]
 
-_RE_LISTA = re.compile(r'href="([^"/]+\.pdf)"', re.IGNORECASE)
+_RE_LISTA = re.compile(r"""href=["']?([^"'\s/<>]+\.pdf)["']?(?=[\s>])""", re.IGNORECASE)
 
 
 class ColetaErro(RuntimeError):

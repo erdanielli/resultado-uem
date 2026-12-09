@@ -9,6 +9,9 @@
   body { font: 16px/1.45 system-ui, sans-serif; max-width: 820px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
   h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
   #info { color: var(--espera); margin: 0 0 1rem; }
+  .campos { display: flex; gap: .5rem; flex-wrap: wrap; }
+  .campos input { flex: 1 1 16rem; }
+  select { flex: 0 1 auto; font: inherit; padding: .6rem .8rem; border: 1px solid var(--borda); border-radius: 8px; max-width: 100%; }
   input { width: 100%; box-sizing: border-box; font: inherit; padding: .6rem .8rem; border: 1px solid var(--borda); border-radius: 8px; }
   .aviso { margin: 1rem 0; padding: .8rem 1rem; border: 1px dashed var(--borda); border-radius: 8px; }
   .cand { border: 1px solid var(--borda); border-radius: 10px; margin: 1rem 0; padding: .8rem 1rem; }
@@ -26,7 +29,10 @@
 <body>
 <h1>Onde esse candidato ficou?</h1>
 <p id="info">Carregando…</p>
+<div class="campos">
 <input id="q" type="search" placeholder="Digite o nome (acentos e pequenos erros não importam)" autocomplete="off" autofocus disabled>
+<select id="edicao" aria-label="Edição" disabled></select>
+</div>
 <div id="saida"></div>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -42,7 +48,7 @@ function render(dados) {
   if (!dados.candidatos.length) return aviso("Nada foi encontrado para essa consulta. Tente outra grafia ou menos palavras.");
   s.replaceChildren(...dados.candidatos.map((c) => {
     const box = el("section", "cand");
-    box.append(el("h2", "", c.nome), el("div", "insc", "Inscrição " + c.inscricao + " · " + c.edicao));
+    box.append(el("h2", "", c.nome), el("div", "insc", "Inscrição " + c.inscricao + " · " + c.edicao_titulo));
     for (const o of c.opcoes) {
       const op = el("div", "op " + (o.resultado === "aprovado" ? "aprovado" : "espera"));
       op.append(el("div", "sit", o.situacao));
@@ -64,7 +70,7 @@ async function buscar() {
   const q = $("q").value;
   if (!q.trim()) return inicio();
   const id = ++seq;
-  const r = await fetch("/api/busca?q=" + encodeURIComponent(q));
+  const r = await fetch("/api/busca?q=" + encodeURIComponent(q) + "&edicao=" + encodeURIComponent($("edicao").value));
   if (id === seq) render(await r.json());
 }
 
@@ -77,13 +83,20 @@ function inicio() {
 (async () => {
   status = await (await fetch("/api/status")).json();
   if (status.carregada) {
-    $("info").textContent = status.edicao + " — " + status.candidatos.toLocaleString("pt-BR") + " candidatos";
+    const n = status.edicoes.length;
+    $("info").textContent = n + (n === 1 ? " edição carregada" : " edições carregadas");
+    const sel = $("edicao");
+    sel.append(new Option("Todas as edições", ""));
+    for (const e of status.edicoes)
+      sel.append(new Option(e.titulo + " (" + e.candidatos.toLocaleString("pt-BR") + " inscrições)", e.codigo));
+    sel.disabled = false;
     $("q").disabled = false; $("q").focus();
   } else {
     $("info").textContent = "Nenhuma edição carregada.";
   }
   inicio();
 })();
+$("edicao").addEventListener("change", buscar);
 $("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(buscar, 200); });
 </script>
 </body>

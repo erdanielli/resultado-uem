@@ -9,6 +9,7 @@ from urllib.parse import parse_qs, urlparse
 
 from .apresentacao import candidato_para_dict
 from .busca import Indice, consultar
+from .config import ordem_da_edicao
 from .db import conectar
 
 HOST_LOCAL = "127.0.0.1"
@@ -16,32 +17,35 @@ PAGINA = Path(__file__).with_name("pagina.html")
 
 
 class Estado:
-    """Dados carregados na subida: conexão, índice de nomes e resumo da edição."""
+    """Dados carregados na subida: conexão, índice de nomes e resumo das edições."""
 
     def __init__(self, conn: sqlite3.Connection) -> None:
         self.conn = conn
         self.indice = Indice.do_banco(conn)
-        ed = conn.execute(
-            "SELECT e.titulo, (SELECT count(DISTINCT r.inscricao) FROM resultado r"
-            " JOIN curso c ON c.id = r.curso_id WHERE c.edicao_id = e.id) AS n"
-            " FROM edicao e ORDER BY e.ano DESC, e.tipo LIMIT 1"
-        ).fetchone()
-        self.edicao = ed["titulo"] if ed else None
-        self.candidatos = ed["n"] if ed else 0
+        linhas = conn.execute(
+            "SELECT e.codigo, e.titulo, (SELECT count(DISTINCT r.inscricao) FROM resultado r"
+            " JOIN curso c ON c.id = r.curso_id WHERE c.edicao_id = e.id) AS n FROM edicao e"
+        ).fetchall()
+        # da mais recente para a mais antiga, como no seletor da página
+        linhas.sort(key=lambda r: ordem_da_edicao(r["codigo"]), reverse=True)
+        self.edicoes = [
+            {"codigo": r["codigo"], "titulo": r["titulo"], "candidatos": r["n"]}
+            for r in linhas if r["n"]
+        ]
 
     def status(self) -> dict:
-        if not self.edicao or not self.candidatos:
+        if not self.edicoes:
             return {
                 "carregada": False,
                 "mensagem": "Nenhuma edição foi carregada. Execute a coleta e a extração: "
                 "python3 -m resultado_uem coletar && python3 -m resultado_uem extrair",
             }
-        return {"carregada": True, "edicao": self.edicao, "candidatos": self.candidatos}
+        return {"carregada": True, "edicoes": self.edicoes}
 
-    def buscar(self, consulta: str) -> dict:
-        if not self.status()["carregada"]:
+    def buscar(self, consulta: str, edicao: str | None = None) -> dict:
+        if not self.edicoes:
             return {"candidatos": [], "motivo": self.status()["mensagem"]}
-        resp = consultar(self.conn, self.indice, consulta)
+        resp = consultar(self.conn, self.indice, consulta, edicao or None)
         return {
             "candidatos": [candidato_para_dict(c) for c in resp.candidatos],
             "motivo": resp.motivo,
@@ -69,8 +73,10 @@ def _handler(estado: Estado):
             elif url.path == "/api/status":
                 self._json(estado.status())
             elif url.path == "/api/busca":
-                q = parse_qs(url.query).get("q", [""])[0]
-                self._json(estado.buscar(q))
+                params = parse_qs(url.query)
+                q = params.get("q", [""])[0]
+                edicao = params.get("edicao", [""])[0]
+                self._json(estado.buscar(q, edicao))
             else:
                 self._json({"erro": "não encontrado"}, 404)
 

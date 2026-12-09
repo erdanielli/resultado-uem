@@ -10,13 +10,15 @@ from pathlib import Path
 
 from resultado_uem.apresentacao import situacao_texto
 from resultado_uem.busca import Opcao
-from resultado_uem.config import INVERNO_2026
+from resultado_uem.config import INVERNO_2026, Edicao
 from resultado_uem.db import conectar
 from resultado_uem.extracao import extrair_edicao
 from resultado_uem.servidor import criar_servidor
 
 CACHE = Path(__file__).resolve().parent.parent / "dados" / "cache"
-TEM_CACHE = len(list(INVERNO_2026.dir_cache(CACHE).glob("*.pdf"))) == 84
+VERAO_2024 = Edicao("VER", 2024)
+TEM_CACHE = (len(list(INVERNO_2026.dir_cache(CACHE).glob("*.pdf"))) == 84
+             and len(list(VERAO_2024.dir_cache(CACHE).glob("*.pdf"))) == 89)
 
 
 def op(**kw):
@@ -41,6 +43,10 @@ class SituacaoTextoTest(unittest.TestCase):
         t = situacao_texto(op(cota_origem="pcd"))
         self.assertIn("remanejada", t)
         self.assertIn("PcD", t)
+        t = situacao_texto(op(cota_origem="universal", opcao=3))
+        self.assertIn("vaga não preenchida da concorrência universal", t)
+        self.assertNotIn("remanejada", t)
+        self.assertNotIn("cota universal", t)
 
 
 def subir(banco):
@@ -70,7 +76,7 @@ class SemDadosTest(unittest.TestCase):
                 srv.shutdown(); srv.server_close()
 
 
-@unittest.skipUnless(TEM_CACHE, "cache do Inverno 2026 ausente (rode a coleta)")
+@unittest.skipUnless(TEM_CACHE, "cache do Inverno 2026 e do Verão 2024 ausente (rode a coleta)")
 class ServidorRealTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -78,6 +84,7 @@ class ServidorRealTest(unittest.TestCase):
         banco = Path(cls.tmp.name) / "t.sqlite"
         conn = conectar(banco)
         extrair_edicao(INVERNO_2026, conn, CACHE)
+        extrair_edicao(VERAO_2024, conn, CACHE)
         conn.close()
         cls.srv = subir(banco)
 
@@ -85,13 +92,34 @@ class ServidorRealTest(unittest.TestCase):
     def tearDownClass(cls):
         cls.srv.shutdown(); cls.srv.server_close(); cls.tmp.cleanup()
 
-    def busca(self, q):
-        return json.loads(get(self.srv, "/api/busca?q=" + urllib.parse.quote(q)))
+    def busca(self, q, edicao=None):
+        url = "/api/busca?q=" + urllib.parse.quote(q)
+        if edicao is not None:
+            url += "&edicao=" + urllib.parse.quote(edicao)
+        return json.loads(get(self.srv, url))
 
     def test_status_inicial(self):
         st = json.loads(get(self.srv, "/api/status"))
-        self.assertEqual(st, {"carregada": True, "edicao": "Inverno 2026", "candidatos": 10570})
+        self.assertEqual(st, {"carregada": True, "edicoes": [
+            {"codigo": "INV_2026", "titulo": "Inverno 2026", "candidatos": 10570},
+            {"codigo": "VER_2024", "titulo": "Verão 2024", "candidatos": 7061},
+        ]})
         self.assertIn(b"<input", get(self.srv, "/"))
+
+    def test_busca_com_e_sem_filtro_de_edicao(self):
+        todas = self.busca("maria silva")
+        self.assertEqual({c["edicao"] for c in todas["candidatos"]}, {"INV_2026", "VER_2024"})
+        titulos = {c["edicao"]: c["edicao_titulo"] for c in todas["candidatos"]}
+        self.assertEqual(titulos, {"INV_2026": "Inverno 2026", "VER_2024": "Verão 2024"})
+        so = self.busca("maria silva", "VER_2024")
+        self.assertTrue(so["candidatos"])
+        self.assertEqual({c["edicao"] for c in so["candidatos"]}, {"VER_2024"})
+        self.assertEqual(self.busca("maria silva", "")["candidatos"], todas["candidatos"])
+
+    def test_edicao_nao_carregada(self):
+        r = self.busca("maria silva", "INV_2023")
+        self.assertEqual(r["candidatos"], [])
+        self.assertIn("INV_2023", r["motivo"])
 
     def test_tres_blocos_para_homonimos(self):
         r = self.busca("PEDRO HENRIQUE DE SOUZA")

@@ -21,6 +21,16 @@ interpretar, em vez de descartá-la em silêncio.
 - **AND** 10.570 números de inscrição distintos
 - **AND** 84 cursos
 
+#### Scenario: Edições de 2023 a 2025
+
+- **WHEN** a extração é executada sobre as listas de cada edição de 2023 a 2025
+- **THEN** o Inverno 2023 produz 27.570 registros, 11.094 inscrições e 80 cursos
+- **AND** o Verão 2023 produz 16.483 registros, 6.860 inscrições e 86 cursos
+- **AND** o Inverno 2024 produz 23.376 registros, 9.711 inscrições e 76 cursos
+- **AND** o Verão 2024 produz 17.116 registros, 7.061 inscrições e 89 cursos
+- **AND** o Inverno 2025 produz 21.997 registros, 9.001 inscrições e 83 cursos
+- **AND** o Verão 2025 produz 19.590 registros, 8.018 inscrições e 90 cursos
+
 #### Scenario: Linha de candidato não interpretável
 
 - **WHEN** uma linha começa com um número de inscrição mas não corresponde ao
@@ -47,6 +57,14 @@ sistema DEVE reconhecer esse marcador como campo próprio.
 - **AND** a classificação é lida como o número que vem depois do marcador
 - **AND** a situação não contém o marcador nem o número da classificação
 
+#### Scenario: Marcador colado ao escore final
+
+- **WHEN** a linha do candidato traz o marcador sem espaço depois do escore final,
+  como `265.8*`
+- **THEN** o escore final é lido como `265.8`
+- **AND** o registro marca empate no escore final
+- **AND** a classificação é lida como o número que vem depois do marcador
+
 #### Scenario: Linha sem marcador de empate
 
 - **WHEN** a linha do candidato não traz marcador entre o escore final e a classificação
@@ -57,6 +75,13 @@ sistema DEVE reconhecer esse marcador como campo próprio.
 
 - **WHEN** a extração conclui sobre as listas do Inverno 2026
 - **THEN** exatamente 23 registros estão marcados com empate no escore final
+- **AND** nenhum registro tem o marcador `*` dentro do campo de situação
+
+#### Scenario: Empates nas edições de 2023 a 2025
+
+- **WHEN** a extração conclui sobre as listas de cada edição de 2023 a 2025
+- **THEN** estão marcados com empate 2 registros no Inverno 2023, 0 no Verão 2023,
+  0 no Inverno 2024, 15 no Verão 2024, 2 no Inverno 2025 e 0 no Verão 2025
 - **AND** nenhum registro tem o marcador `*` dentro do campo de situação
 
 ### Requirement: Decomposição da situação do candidato
@@ -86,6 +111,12 @@ concorrência e cota de origem da vaga, preservando também o texto original.
 - **THEN** o registro indica resultado aprovado, 1ª opção e cota universal
 - **AND** indica cota PcD como origem da vaga
 
+#### Scenario: Vaga aproveitada da própria concorrência universal
+
+- **WHEN** a situação publicada é `Ap.Univ-3**<-Ap.Univ`
+- **THEN** o registro indica resultado aprovado, 3ª opção e cota universal
+- **AND** indica a concorrência universal como origem da vaga
+
 #### Scenario: Texto original preservado
 
 - **WHEN** um registro é gravado
@@ -102,6 +133,22 @@ concorrência e cota de origem da vaga, preservando também o texto original.
 - **THEN** 1.114 registros têm resultado aprovado
 - **AND** 24.860 registros têm resultado lista de espera
 - **AND** 55 registros indicam cota de origem da vaga
+
+#### Scenario: Edições de 2023 a 2025 por resultado
+
+- **WHEN** a extração conclui sobre as listas de cada edição de 2023 a 2025
+- **THEN** o Inverno 2023 tem 1.130 aprovados, 26.440 em lista de espera e 182
+  registros com cota de origem
+- **AND** o Verão 2023 tem 1.142 aprovados, 15.341 em lista de espera e 200 com
+  cota de origem
+- **AND** o Inverno 2024 tem 1.101 aprovados, 22.275 em lista de espera e 103 com
+  cota de origem
+- **AND** o Verão 2024 tem 865 aprovados, 16.251 em lista de espera e 67 com cota
+  de origem
+- **AND** o Inverno 2025 tem 931 aprovados, 21.066 em lista de espera e 95 com cota
+  de origem
+- **AND** o Verão 2025 tem 959 aprovados, 18.631 em lista de espera e 51 com cota
+  de origem
 
 ### Requirement: Decomposição do curso
 
@@ -156,3 +203,30 @@ de forma que uma correção no interpretador seja aplicada aos dados já coletad
 - **WHEN** a extração é executada duas vezes sobre a mesma edição
 - **THEN** a contagem final de registros é a mesma da primeira execução
 - **AND** nenhum candidato aparece duplicado no mesmo curso
+
+### Requirement: Extração de todas as edições do catálogo
+
+O sistema DEVE, por padrão, extrair todas as edições do catálogo, tratando cada
+edição como uma unidade independente: a falha de uma edição não altera os dados já
+gravados de nenhuma outra.
+
+#### Scenario: Extração sem edição indicada
+
+- **WHEN** a extração é executada sem indicar edição e o cache tem as sete edições
+- **THEN** o banco passa a conter as sete edições
+- **AND** 152.106 registros de candidato-curso no total
+
+#### Scenario: Falha em uma edição
+
+- **WHEN** a extração de todas as edições é executada e uma delas tem uma linha não
+  interpretável
+- **THEN** os dados dessa edição no banco permanecem como estavam antes da execução
+- **AND** as demais edições são extraídas normalmente
+- **AND** ao final o sistema relata qual edição falhou e encerra com erro
+
+#### Scenario: Edição do catálogo ainda não coletada
+
+- **WHEN** a extração de todas as edições é executada e o cache não tem os PDFs de
+  uma delas
+- **THEN** o sistema relata que essa edição precisa ser coletada antes
+- **AND** extrai as demais edições

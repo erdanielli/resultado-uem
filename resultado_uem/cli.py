@@ -9,47 +9,75 @@ from .ambiente import AmbienteInvalido, checar_ambiente
 from .config import edicao_por_id
 
 
-def _cmd_coletar(args) -> int:
-    from .coleta import ColetaErro, coletar
+def _edicoes(args) -> list:
+    """Uma edição indicada, ou o catálogo inteiro."""
+    return [edicao_por_id(args.edicao)] if args.edicao else list(config.CATALOGO)
 
-    edicao = edicao_por_id(args.edicao)
-    try:
-        rel = coletar(edicao)
-    except ColetaErro as exc:
-        print(f"erro: {exc}", file=sys.stderr)
+
+def executar_coleta(edicoes, fetch=None, dir_cache=None) -> int:
+    from .coleta import ColetaErro, coletar, fetch_http
+
+    fetch = fetch or fetch_http
+    falhas: list[str] = []
+    for edicao in edicoes:
+        try:
+            rel = coletar(edicao, dir_cache, fetch)
+        except ColetaErro as exc:
+            print(f"{edicao.titulo}: erro: {exc}", file=sys.stderr)
+            falhas.append(edicao.id)
+            continue
+        print(f"{edicao.titulo}: {rel.descobertas} listas descobertas")
+        if rel.baixadas:
+            print(f"  baixadas agora: {len(rel.baixadas)}")
+        if rel.ja_no_cache:
+            print(f"  já no cache: {len(rel.ja_no_cache)}")
+        if rel.ja_coletada:
+            print("  a edição já está coletada")
+        if rel.falhas:
+            print(f"  NÃO coletadas ({len(rel.falhas)}):", file=sys.stderr)
+            for nome, motivo in sorted(rel.falhas.items()):
+                print(f"    {nome}: {motivo}", file=sys.stderr)
+            falhas.append(edicao.id)
+            continue
+        print(f"  cache: {edicao.dir_cache(dir_cache)}")
+    if falhas:
+        print(f"edições com falha: {', '.join(falhas)}", file=sys.stderr)
         return 1
-    print(f"{edicao.titulo}: {rel.descobertas} listas descobertas")
-    if rel.baixadas:
-        print(f"  baixadas agora: {len(rel.baixadas)}")
-    if rel.ja_no_cache:
-        print(f"  já no cache: {len(rel.ja_no_cache)}")
-    if rel.ja_coletada:
-        print("  a edição já está coletada")
-    if rel.falhas:
-        print(f"  NÃO coletadas ({len(rel.falhas)}):", file=sys.stderr)
-        for nome, motivo in sorted(rel.falhas.items()):
-            print(f"    {nome}: {motivo}", file=sys.stderr)
+    return 0
+
+
+def _cmd_coletar(args) -> int:
+    return executar_coleta(_edicoes(args))
+
+
+def executar_extracao(edicoes, conn, dir_cache=None) -> int:
+    from .extracao import ExtracaoErro, extrair_edicao
+
+    falhas: list[str] = []
+    for edicao in edicoes:
+        try:
+            rel = extrair_edicao(edicao, conn, dir_cache)
+        except ExtracaoErro as exc:
+            print(f"{edicao.titulo}: erro: {exc}", file=sys.stderr)
+            falhas.append(edicao.id)
+            continue
+        print(f"{edicao.titulo}: {rel.cursos} cursos, {rel.resultados} resultados")
+    if falhas:
+        print(f"edições com falha: {', '.join(falhas)}", file=sys.stderr)
         return 1
-    print(f"  cache: {edicao.dir_cache()}")
     return 0
 
 
 def _cmd_extrair(args) -> int:
     from .db import conectar
-    from .extracao import ExtracaoErro, extrair_edicao
 
-    edicao = edicao_por_id(args.edicao)
     conn = conectar(config.CAMINHO_BANCO)
     try:
-        rel = extrair_edicao(edicao, conn, config.DIR_CACHE)
-    except ExtracaoErro as exc:
-        print(f"erro: {exc}", file=sys.stderr)
-        return 1
+        codigo = executar_extracao(_edicoes(args), conn, config.DIR_CACHE)
     finally:
         conn.close()
-    print(f"{edicao.titulo}: {rel.cursos} cursos, {rel.resultados} resultados")
     print(f"  banco: {config.CAMINHO_BANCO}")
-    return 0
+    return codigo
 
 
 def _cmd_servir(args) -> int:
@@ -73,12 +101,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="resultado-uem", description=__doc__)
     sub = parser.add_subparsers(dest="comando", required=True)
 
-    p = sub.add_parser("coletar", help="baixa os PDFs de uma edição para o cache local")
-    p.add_argument("--edicao", default=config.INVERNO_2026.id)
+    p = sub.add_parser("coletar", help="baixa os PDFs das edições para o cache local")
+    p.add_argument("--edicao", default=None, help="uma só edição, p. ex. VER_2024 (padrão: todas)")
     p.set_defaults(func=_cmd_coletar)
 
     p = sub.add_parser("extrair", help="interpreta os PDFs do cache e grava o banco SQLite")
-    p.add_argument("--edicao", default=config.INVERNO_2026.id)
+    p.add_argument("--edicao", default=None, help="uma só edição, p. ex. VER_2024 (padrão: todas)")
     p.set_defaults(func=_cmd_extrair)
 
     p = sub.add_parser("servir", help="sobe a página de consulta (somente local)")

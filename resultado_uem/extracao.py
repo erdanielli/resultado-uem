@@ -84,7 +84,11 @@ _COTAS = {
     "Ct.PcD": "pcd",
 }
 _COTA_RE = "|".join(re.escape(c) for c in sorted(_COTAS, key=len, reverse=True))
-_RE_APROVADO = re.compile(rf"^(?:Ap\.)?({_COTA_RE})-(\d)(?:\*\*<-(Ct\.[A-Za-z.]+))?$")
+# Origem da vaga: uma cota (``Ct.*``) ou a sobra da própria universal (``Ap.Univ``).
+_ORIGENS = {**{k: v for k, v in _COTAS.items() if k.startswith("Ct.")}, "Ap.Univ": "universal"}
+_RE_APROVADO = re.compile(
+    rf"^(?:Ap\.)?({_COTA_RE})-(\d)(?:\*\*<-((?:Ct|Ap)\.[A-Za-z.]+))?$"
+)
 _RE_ESPERA = re.compile(rf"^L\.Espera (\d)a\. Op\. \(({_COTA_RE})\)$")
 
 
@@ -102,9 +106,9 @@ def interpretar_situacao(texto: str) -> Situacao:
     m = _RE_APROVADO.match(raw)
     if m:
         cota, opcao, origem = m.groups()
-        if origem is not None and origem not in _COTAS:
+        if origem is not None and origem not in _ORIGENS:
             raise ExtracaoErro(f"cota de origem desconhecida na situação {raw!r}")
-        return Situacao(raw, "aprovado", int(opcao), _COTAS[cota], _COTAS.get(origem))
+        return Situacao(raw, "aprovado", int(opcao), _COTAS[cota], _ORIGENS.get(origem))
     m = _RE_ESPERA.match(raw)
     if m:
         opcao, cota = m.groups()
@@ -118,7 +122,7 @@ _NOTA = r"(AUS|\d+\.\d)"
 _RE_INICIO_CANDIDATO = re.compile(r"^\d{5}-\d\b")
 _RE_CANDIDATO = re.compile(
     rf"^(\d{{5}}-\d)\s+(\S.*?)\s+{_NOTA}\s+{_NOTA}\s+{_NOTA}"
-    r"(?:\s+(\*))?\s+(\d+)\s+(\S.*?)\s*$"
+    r"(?:\s*(\*))?\s+(\d+)\s+(\S.*?)\s*$"
 )
 
 

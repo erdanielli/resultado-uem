@@ -41,7 +41,33 @@ class Edicao:
         return (base or DIR_CACHE) / self.id
 
 
+    @property
+    def ordem(self) -> tuple[int, int]:
+        """Posição cronológica: por ano, e no ano o Inverno vem antes do Verão."""
+        return (self.ano, 0 if self.tipo == "INV" else 1)
+
+
 INVERNO_2026 = Edicao("INV", 2026)
+
+# Edições suportadas, da mais antiga para a mais recente. Uma edição nova entra
+# aqui à mão (ver design: não há sondagem do site).
+CATALOGO: tuple[Edicao, ...] = tuple(
+    sorted(
+        (
+            Edicao("INV", 2023), Edicao("VER", 2023),
+            Edicao("INV", 2024), Edicao("VER", 2024),
+            Edicao("INV", 2025), Edicao("VER", 2025),
+            INVERNO_2026,
+        ),
+        key=lambda e: e.ordem,
+    )
+)
+
+
+def ordem_da_edicao(codigo: str) -> tuple[int, int]:
+    """Chave de ordenação cronológica de um código como ``VER_2025``."""
+    tipo, _, ano = codigo.partition("_")
+    return Edicao(tipo.upper(), int(ano)).ordem if ano.isdigit() else (0, 0)
 
 
 def edicao_por_id(texto: str) -> Edicao:

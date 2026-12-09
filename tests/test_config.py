@@ -1,0 +1,19 @@
+import unittest
+
+from resultado_uem.config import CATALOGO, edicao_por_id, ordem_da_edicao
+
+
+class CatalogoTest(unittest.TestCase):
+    def test_ordem_do_mais_recente_ao_mais_antigo(self):
+        ids = [e.id for e in sorted(CATALOGO, key=lambda e: e.ordem, reverse=True)]
+        self.assertEqual(ids, ["INV_2026", "VER_2025", "INV_2025", "VER_2024",
+                               "INV_2024", "VER_2023", "INV_2023"])
+
+    def test_sem_pas(self):
+        self.assertEqual(len(CATALOGO), 7)
+        self.assertTrue(all(e.tipo in ("INV", "VER") for e in CATALOGO))
+
+    def test_ordem_por_codigo(self):
+        self.assertLess(ordem_da_edicao("INV_2025"), ordem_da_edicao("VER_2025"))
+        self.assertLess(ordem_da_edicao("VER_2025"), ordem_da_edicao("INV_2026"))
+        self.assertEqual(edicao_por_id("ver_2024").titulo, "Verão 2024")
