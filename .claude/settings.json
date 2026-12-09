@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/skill-model-guard.sh\"",
+            "timeout": 10,
+            "statusMessage": "Checking skill model/effort..."
+          }
+        ]
+      }
+    ]
+  }
+}
