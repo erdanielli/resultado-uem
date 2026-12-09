@@ -1,0 +1,19 @@
+[project]
+name = "resultado-uem"
+version = "0.1.0"
+description = "Busca de candidatos nos resultados do vestibular da UEM (Inverno 2026)"
+requires-python = ">=3.12"
+dependencies = ["rapidfuzz>=3"]
+
+[project.scripts]
+resultado-uem = "resultado_uem.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["resultado_uem"]
+
+[tool.setuptools.package-data]
+resultado_uem = ["pagina.html"]

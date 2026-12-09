@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resultado UEM — busca de candidato</title>
+<style>
+  :root { color-scheme: light dark; --ok:#1b7f3b; --espera:#6b7280; --borda:#8884; }
+  body { font: 16px/1.45 system-ui, sans-serif; max-width: 820px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+  h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+  #info { color: var(--espera); margin: 0 0 1rem; }
+  input { width: 100%; box-sizing: border-box; font: inherit; padding: .6rem .8rem; border: 1px solid var(--borda); border-radius: 8px; }
+  .aviso { margin: 1rem 0; padding: .8rem 1rem; border: 1px dashed var(--borda); border-radius: 8px; }
+  .cand { border: 1px solid var(--borda); border-radius: 10px; margin: 1rem 0; padding: .8rem 1rem; }
+  .cand h2 { font-size: 1.05rem; margin: 0; }
+  .insc { color: var(--espera); font-size: .9rem; margin-bottom: .5rem; }
+  .op { border-left: 4px solid var(--espera); padding: .35rem .7rem; margin: .5rem 0; }
+  .op.aprovado { border-left-color: var(--ok); background: #1b7f3b14; }
+  .op .sit { font-weight: 600; }
+  .op.aprovado .sit { color: var(--ok); }
+  .op.espera .sit { color: var(--espera); font-weight: 500; }
+  .det { font-size: .9rem; color: var(--espera); }
+  .empate { font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Onde esse candidato ficou?</h1>
+<p id="info">Carregando…</p>
+<input id="q" type="search" placeholder="Digite o nome (acentos e pequenos erros não importam)" autocomplete="off" autofocus disabled>
+<div id="saida"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+const nota = (v) => v === null ? "—" : v.toFixed(1);
+let timer, seq = 0;
+
+function aviso(msg) { const s = $("saida"); s.replaceChildren(el("div", "aviso", msg)); }
+
+function render(dados) {
+  const s = $("saida");
+  if (dados.motivo) return aviso(dados.motivo);
+  if (!dados.candidatos.length) return aviso("Nada foi encontrado para essa consulta. Tente outra grafia ou menos palavras.");
+  s.replaceChildren(...dados.candidatos.map((c) => {
+    const box = el("section", "cand");
+    box.append(el("h2", "", c.nome), el("div", "insc", "Inscrição " + c.inscricao + " · " + c.edicao));
+    for (const o of c.opcoes) {
+      const op = el("div", "op " + (o.resultado === "aprovado" ? "aprovado" : "espera"));
+      op.append(el("div", "sit", o.situacao));
+      op.append(el("div", "", o.curso + " — " + o.turno + ", " + o.campus));
+      const det = el("div", "det");
+      det.append(o.ausente
+        ? "Ausente (sem notas)"
+        : "Objetivas " + nota(o.objetivas) + " · Redação " + nota(o.redacao) + " · Escore final " + nota(o.final));
+      det.append(" · Classificação " + o.clas + "º");
+      if (o.empate) det.append(el("span", "empate", " (empate no escore final)"));
+      op.append(det);
+      box.append(op);
+    }
+    return box;
+  }));
+}
+
+async function buscar() {
+  const q = $("q").value;
+  if (!q.trim()) return inicio();
+  const id = ++seq;
+  const r = await fetch("/api/busca?q=" + encodeURIComponent(q));
+  if (id === seq) render(await r.json());
+}
+
+let status;
+function inicio() {
+  if (!status.carregada) return aviso(status.mensagem);
+  $("saida").replaceChildren();
+}
+
+(async () => {
+  status = await (await fetch("/api/status")).json();
+  if (status.carregada) {
+    $("info").textContent = status.edicao + " — " + status.candidatos.toLocaleString("pt-BR") + " candidatos";
+    $("q").disabled = false; $("q").focus();
+  } else {
+    $("info").textContent = "Nenhuma edição carregada.";
+  }
+  inicio();
+})();
+$("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(buscar, 200); });
+</script>
+</body>
+</html>
