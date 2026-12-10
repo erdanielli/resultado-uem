@@ -62,6 +62,11 @@ def executar_extracao(edicoes, conn, dir_cache=None) -> int:
             falhas.append(edicao.id)
             continue
         print(f"{edicao.titulo}: {rel.cursos} cursos, {rel.resultados} resultados")
+        if edicao.eh_pas:
+            print(f"  Etapa 1: {rel.etapa1} registros; Etapa 2: {rel.etapa2} registros; "
+                  f"{rel.conferencias} notas de etapas anteriores conferidas")
+            for nome in rel.listas_vazias:
+                print(f"  lista sem candidatos (ignorada): {nome}")
     if falhas:
         print(f"edições com falha: {', '.join(falhas)}", file=sys.stderr)
         return 1

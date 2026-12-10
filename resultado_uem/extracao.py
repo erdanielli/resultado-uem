@@ -20,7 +20,7 @@ class ExtracaoErro(RuntimeError):
 
 _RE_CURSO = re.compile(r"^CURSO:\s*(\d+)\s+-\s+(.*\S)\s*$")
 _RE_NOME_TURNO = re.compile(r"^(.*\S)\s+\(([^()]+)\)$")
-_RE_VAGAS = re.compile(r"^VAGAS:\s*(\d+)\s*(?:\((.*)\))?\s*$")
+_RE_VAGAS = re.compile(r"^VAGAS:\s*(\d+)?\s*(?:\((.*)\))?\s*$")
 _RE_VAGA_COTA = re.compile(r"([A-Za-z.]+?)\.?:\s*(\d+)")
 
 _CHAVE_VAGA = {
@@ -64,13 +64,16 @@ def interpretar_vagas(linha: str) -> tuple[int, dict[str, int]]:
     m = _RE_VAGAS.match(linha)
     if not m:
         raise ExtracaoErro(f"linha de vagas não reconhecida: {linha!r}")
-    total = int(m.group(1))
     por_cota: dict[str, int] = {}
     for chave, n in _RE_VAGA_COTA.findall(m.group(2) or ""):
         nome = _CHAVE_VAGA.get(chave.upper().strip("."))
         if nome is None:
             raise ExtracaoErro(f"cota de vagas desconhecida {chave!r}: {linha!r}")
         por_cota[nome] = int(n)
+    # o PAS 2024/2025 publica só as vagas por cota: o total é a soma delas
+    if m.group(1) is None and not por_cota:
+        raise ExtracaoErro(f"linha de vagas sem total nem cotas: {linha!r}")
+    total = int(m.group(1)) if m.group(1) is not None else sum(por_cota.values())
     return total, por_cota
 
 
@@ -96,8 +99,8 @@ _RE_ESPERA = re.compile(rf"^L\.Espera (\d)a\. Op\. \(({_COTA_RE})\)$")
 class Situacao:
     raw: str
     resultado: str
-    opcao: int
-    cota: str
+    opcao: int | None   # None: a Etapa 3 do PAS 2023/2024 não informa a opção
+    cota: str | None    # None: lista de espera do PAS 2023/2024
     cota_origem: str | None = None
 
 
@@ -232,6 +235,9 @@ def extrair_edicao(
 
     Qualquer erro de interpretação interrompe antes de tocar no banco.
     """
+    if edicao.eh_pas:
+        from .extracao_pas import extrair_edicao_pas
+        return extrair_edicao_pas(edicao, conn, dir_cache)
     pasta = edicao.dir_cache(dir_cache)
     pdfs = sorted(pasta.glob("*.pdf")) if pasta.is_dir() else []
     if not pdfs:

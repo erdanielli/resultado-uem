@@ -27,6 +27,8 @@ class Edicao:
 
     @property
     def titulo(self) -> str:
+        if self.tipo == "PAS":
+            return f"PAS {self.ano}"
         nome = {"INV": "Inverno", "VER": "Verão"}.get(self.tipo, self.tipo)
         return f"{nome} {self.ano}"
 
@@ -34,6 +36,15 @@ class Edicao:
     def rotulo(self) -> str:
         """Forma curta da página: ``01/AAAA`` (Inverno) ou ``02/AAAA`` (Verão)."""
         return f"{'01' if self.tipo == 'INV' else '02'}/{self.ano}"
+
+    @property
+    def eh_pas(self) -> bool:
+        return self.tipo == "PAS"
+
+    @property
+    def url_indice(self) -> str:
+        """Página de índice da edição (a do PAS lista as Etapas 1 e 2)."""
+        return f"{URL_BASE}/{self.id}/"
 
     @property
     def url_listao(self) -> str:
@@ -48,8 +59,8 @@ class Edicao:
 
     @property
     def ordem(self) -> tuple[int, int]:
-        """Posição cronológica: por ano, e no ano o Inverno vem antes do Verão."""
-        return (self.ano, 0 if self.tipo == "INV" else 1)
+        """Posição cronológica: por ano, Inverno, depois Verão, depois PAS."""
+        return (self.ano, {"INV": 0, "VER": 1, "PAS": 2}.get(self.tipo, 0))
 
 
 INVERNO_2026 = Edicao("INV", 2026)
@@ -63,6 +74,7 @@ CATALOGO: tuple[Edicao, ...] = tuple(
             Edicao("INV", 2024), Edicao("VER", 2024),
             Edicao("INV", 2025), Edicao("VER", 2025),
             INVERNO_2026,
+            Edicao("PAS", 2023), Edicao("PAS", 2024), Edicao("PAS", 2025),
         ),
         key=lambda e: e.ordem,
     )

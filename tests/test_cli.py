@@ -17,6 +17,14 @@ def fetch_sem(edicao_fora):
     def fetch(url):
         if f"/{edicao_fora}/" in url:
             raise OSError("fora do ar")
+        if "/PAS_" in url:
+            if url.endswith("/"):
+                return b"<a href=LG1051000.pdf>1</a><a href=LG2051000.pdf>2</a><a href=etapa3_index.html>3</a>"
+            if url.endswith("etapa3_index.html"):
+                return b"<a href=listaoD.html>d</a><a href=listao.html>a</a>"
+            if url.endswith("listao.html"):
+                return b"<a href=LG051021.pdf>a</a>"
+            return PDF
         if url.endswith("listao.html"):
             return b'<a href="LG1.pdf">a</a><a href=LG2.pdf>b</a>'
         return PDF
@@ -35,6 +43,19 @@ class ColetaCatalogoTest(unittest.TestCase):
         self.assertNotIn("VER_2024", pastas)
         self.assertEqual(len(pastas), len(CATALOGO) - 1)
 
+    def test_pas_indisponivel_nao_impede_as_demais(self):
+        err = io.StringIO()
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(err):
+            codigo = cli.executar_coleta(CATALOGO, fetch_sem("PAS_2024"), Path(d))
+            pastas = sorted(p.name for p in Path(d).iterdir())
+            etapas = sorted(p.name for p in (Path(d) / "PAS_2025").iterdir())
+        self.assertEqual(codigo, 1)
+        self.assertIn("PAS_2024", err.getvalue())
+        self.assertNotIn("PAS_2024", pastas)
+        self.assertIn("PAS_2025", pastas)
+        self.assertEqual(etapas, ["etapa1", "etapa2", "etapa3"])
+
     def test_sem_falhas_sai_com_zero(self):
         with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(cli.executar_coleta(CATALOGO, fetch_sem("nenhuma"), Path(d)), 0)
@@ -43,7 +64,9 @@ class ColetaCatalogoTest(unittest.TestCase):
         parser_args = type("A", (), {"edicao": "VER_2024"})()
         self.assertEqual([e.id for e in cli._edicoes(parser_args)], ["VER_2024"])
         parser_args.edicao = None
-        self.assertEqual(len(cli._edicoes(parser_args)), 7)
+        self.assertEqual(len(cli._edicoes(parser_args)), 10)
+        parser_args.edicao = "PAS_2025"
+        self.assertEqual([e.id for e in cli._edicoes(parser_args)], ["PAS_2025"])
 
 
 class ExtracaoCatalogoTest(unittest.TestCase):

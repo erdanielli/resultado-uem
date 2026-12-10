@@ -81,3 +81,75 @@ class CacheTest(unittest.TestCase):
             with self.assertRaises(ColetaErro):
                 coletar(INVERNO_2026, Path(d), FetcherFalso(indice=None))
             self.assertEqual(list(Path(d).iterdir()), [])
+
+
+FIX = Path(__file__).parent / "fixtures"
+
+
+class FetcherPAS:
+    """Serve as páginas gravadas do PAS; qualquer PDF devolve o conteúdo mínimo."""
+
+    def __init__(self, ano, indisponiveis=()):
+        listao = "etapa3_listao.html" if ano == 2023 else "listao.html"
+        self.paginas = {
+            f"/PAS_{ano}/": f"pas_{ano}_index.html",
+            f"/PAS_{ano}/etapa3_index.html": f"pas_{ano}_etapa3_index.html",
+            f"/PAS_{ano}/{listao}": f"pas_{ano}_{'etapa3_listao' if ano == 2023 else 'listao'}.html",
+        }
+        self.indisponiveis = set(indisponiveis)
+        self.chamadas = []
+
+    def __call__(self, url):
+        self.chamadas.append(url)
+        if any(url.endswith(i) for i in self.indisponiveis):
+            raise OSError("sem rede")
+        for sufixo, arquivo in self.paginas.items():
+            if url.endswith(sufixo):
+                return (FIX / arquivo).read_bytes()
+        if url.endswith(".pdf"):
+            return PDF
+        raise OSError(f"URL inesperada: {url}")
+
+
+class DescobertaPASTest(unittest.TestCase):
+    def test_pas_2025(self):
+        arqs = descobrir_listas(Edicao("PAS", 2025), FetcherPAS(2025))
+        self.assertEqual(len(arqs), 1 + 1 + 87)
+        self.assertEqual(arqs[0], "etapa1/LG1060000.pdf")
+        self.assertEqual(arqs[1], "etapa2/LG2060000.pdf")
+        self.assertTrue(all(a.startswith("etapa3/") for a in arqs[2:]))
+
+    def test_pas_2023_listao_em_outro_endereco(self):
+        f = FetcherPAS(2023)
+        arqs = descobrir_listas(Edicao("PAS", 2023), f)
+        self.assertEqual(sum(a.startswith("etapa3/") for a in arqs), 78)
+        self.assertTrue(any(u.endswith("/PAS_2023/etapa3_listao.html") for u in f.chamadas))
+
+    def test_listao_ordenado_por_classificacao_nao_e_confundido(self):
+        from resultado_uem.coleta import _RE_LISTAO
+        html = "<a href=listaoD.html>d</a><a href=listao.html>a</a>"
+        self.assertEqual(_RE_LISTAO.findall(html), ["listao.html"])
+
+    def test_indice_indisponivel(self):
+        with self.assertRaises(ColetaErro) as ctx:
+            descobrir_listas(Edicao("PAS", 2025), FetcherPAS(2025, ["/PAS_2025/"]))
+        self.assertIn("PAS_2025", str(ctx.exception))
+        self.assertIn("/PAS_2025/", str(ctx.exception))
+
+    def test_listao_indisponivel_nao_toca_no_cache(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(ColetaErro) as ctx:
+                coletar(Edicao("PAS", 2025), Path(d), FetcherPAS(2025, ["listao.html"]))
+            self.assertIn("listao.html", str(ctx.exception))
+            self.assertEqual(list(Path(d).iterdir()), [])
+
+    def test_coleta_grava_por_etapa(self):
+        with tempfile.TemporaryDirectory() as d:
+            rel = coletar(Edicao("PAS", 2025), Path(d), FetcherPAS(2025))
+            pasta = Path(d) / "PAS_2025"
+            self.assertEqual(len(rel.baixadas), 89)
+            self.assertEqual(len(list((pasta / "etapa1").glob("*.pdf"))), 1)
+            self.assertEqual(len(list((pasta / "etapa2").glob("*.pdf"))), 1)
+            self.assertEqual(len(list((pasta / "etapa3").glob("*.pdf"))), 87)
+            f2 = FetcherPAS(2025)
+            self.assertTrue(coletar(Edicao("PAS", 2025), Path(d), f2).ja_coletada)

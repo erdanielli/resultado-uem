@@ -26,15 +26,59 @@ def fetch_http(url: str) -> bytes:
         return resp.read()
 
 
-def descobrir_listas(edicao: Edicao, fetch: Fetcher = fetch_http) -> list[str]:
-    """Nomes de arquivo das listas publicadas na página do listão geral."""
-    url = edicao.url_listao
+_RE_PDF_ETAPA1 = re.compile(r"""href=["']?(LG1\d{3}000\.pdf)["']?(?=[\s>])""", re.IGNORECASE)
+_RE_PDF_ETAPA2 = re.compile(r"""href=["']?(LG2\d{3}000\.pdf)["']?(?=[\s>])""", re.IGNORECASE)
+_RE_ETAPA3_INDEX = re.compile(r"""href=["']?([^"'\s/<>]*etapa3_index\.html)["']?(?=[\s>])""", re.IGNORECASE)
+# o listão alfabético: `listao.html` ou `etapa3_listao.html` (`listaoD.html` é por classificação)
+_RE_LISTAO = re.compile(r"""href=["']?([^"'\s/<>]*listao\.html)["']?(?=[\s>])""", re.IGNORECASE)
+
+
+def _obter(edicao: Edicao, url: str, fetch: Fetcher, o_que: str) -> str:
     try:
-        html = fetch(url).decode("utf-8", errors="replace")
+        return fetch(url).decode("utf-8", errors="replace")
     except Exception as exc:
         raise ColetaErro(
-            f"não foi possível obter o índice da edição {edicao.id} em {url}: {exc}"
+            f"não foi possível obter {o_que} da edição {edicao.id} em {url}: {exc}"
         ) from exc
+
+
+def _um(regex: re.Pattern, html: str, edicao: Edicao, url: str, o_que: str) -> str:
+    achados = sorted(set(regex.findall(html)))
+    if len(achados) != 1:
+        raise ColetaErro(
+            f"esperado um link para {o_que} no índice da edição {edicao.id} ({url}), "
+            f"encontrados {len(achados)}"
+        )
+    return achados[0]
+
+
+def _descobrir_pas(edicao: Edicao, fetch: Fetcher) -> list[str]:
+    """Caminhos relativos ao cache: ``etapa1/…``, ``etapa2/…`` e ``etapa3/…``."""
+    url = edicao.url_indice
+    html = _obter(edicao, url, fetch, "o índice")
+    etapa1 = _um(_RE_PDF_ETAPA1, html, edicao, url, "o PDF da Etapa 1")
+    etapa2 = _um(_RE_PDF_ETAPA2, html, edicao, url, "o PDF da Etapa 2")
+    pagina3 = _um(_RE_ETAPA3_INDEX, html, edicao, url, "a Etapa 3")
+    url3 = edicao.url_lista(pagina3)
+    listao = _um(_RE_LISTAO, _obter(edicao, url3, fetch, "o índice da Etapa 3"),
+                 edicao, url3, "o listão da Etapa 3")
+    url_listao = edicao.url_lista(listao)
+    pdfs = sorted(set(_RE_LISTA.findall(_obter(edicao, url_listao, fetch, "o listão da Etapa 3"))))
+    if not pdfs:
+        raise ColetaErro(f"nenhuma lista encontrada no listão da edição {edicao.id} ({url_listao})")
+    return [f"etapa1/{etapa1}", f"etapa2/{etapa2}", *(f"etapa3/{p}" for p in pdfs)]
+
+
+def descobrir_listas(edicao: Edicao, fetch: Fetcher = fetch_http) -> list[str]:
+    """Arquivos a coletar, relativos ao cache da edição.
+
+    No vestibular são os da página do listão geral. No PAS são os das três etapas,
+    em subpastas, descobertos pelo índice da edição.
+    """
+    if edicao.eh_pas:
+        return _descobrir_pas(edicao, fetch)
+    url = edicao.url_listao
+    html = _obter(edicao, url, fetch, "o índice")
     arquivos = sorted(set(_RE_LISTA.findall(html)))
     if not arquivos:
         raise ColetaErro(f"nenhuma lista encontrada no índice da edição {edicao.id} ({url})")
@@ -77,11 +121,12 @@ def coletar(
     rel = RelatorioColeta(edicao=edicao.id, descobertas=len(arquivos))
     for nome in arquivos:
         destino = destino_dir / nome
+        destino.parent.mkdir(parents=True, exist_ok=True)
         if destino.exists():
             rel.ja_no_cache.append(nome)
             continue
         try:
-            conteudo = fetch(edicao.url_lista(nome))
+            conteudo = fetch(edicao.url_lista(nome.rsplit("/", 1)[-1]))
             if not conteudo.startswith(b"%PDF"):
                 raise ColetaErro("a resposta não é um PDF")
             _gravar_atomico(destino, conteudo)

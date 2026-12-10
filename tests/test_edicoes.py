@@ -104,3 +104,106 @@ class ContagensPorEdicaoTest(unittest.TestCase):
         self.assertGreater(len({c.edicao for c in todas.candidatos}), 1)
         ordens = [ordem_da_edicao(c.edicao) for c in todas.candidatos]
         self.assertEqual(ordens, sorted(ordens, reverse=True))
+
+
+# PAS: edição -> (listas E3, vazias, cursos, registros E3, inscrições E3, aprovados,
+#                 espera, com origem, E1, E2, ausentes E1, ausentes E2)
+ESPERADO_PAS = {
+    "PAS_2023": (78, 1, 77, 3149, 3149, 613, 2536, 0, 10528, 6946, 0, 0),
+    "PAS_2024": (81, 0, 81, 2899, 2899, 347, 2552, 0, 11002, 7725, 0, 0),
+    "PAS_2025": (87, 0, 87, 9217, 3721, 730, 8487, 62, 11172, 7970, 1165, 537),
+}
+
+
+def _pas_completo(codigo: str, listas: int) -> bool:
+    base = edicao_por_id(codigo).dir_cache(CACHE)
+    return (len(list((base / "etapa1").glob("*.pdf"))) == 1
+            and len(list((base / "etapa2").glob("*.pdf"))) == 1
+            and len(list((base / "etapa3").glob("*.pdf"))) == listas)
+
+
+class ContagensPASTest(unittest.TestCase):
+    """Catálogo inteiro, em ordem cronológica: o PAS confere E1/E2 já gravadas."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.conn = conectar(Path(cls.tmp.name) / "t.sqlite")
+        cls.relatorios = {}
+        cls.completo = all(
+            _completo(c, ESPERADO[c][0]) for c in ESPERADO
+        ) and all(_pas_completo(c, ESPERADO_PAS[c][0]) for c in ESPERADO_PAS)
+        if cls.completo:
+            for edicao in sorted(
+                (edicao_por_id(c) for c in (*ESPERADO, *ESPERADO_PAS)), key=lambda e: e.ordem
+            ):
+                cls.relatorios[edicao.id] = extrair_edicao(edicao, cls.conn, CACHE)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.conn.close()
+        cls.tmp.cleanup()
+
+    def setUp(self):
+        if not self.completo:
+            self.skipTest("cache incompleto (rode a coleta das dez edições)")
+
+    def _q(self, sql, *params):
+        return self.conn.execute(sql, params).fetchone()[0]
+
+    def _e3(self, codigo, expr):
+        return self._q(
+            f"SELECT {expr} FROM resultado r JOIN curso c ON c.id = r.curso_id"
+            " JOIN edicao e ON e.id = c.edicao_id WHERE e.codigo = ?", codigo)
+
+    def _etapa(self, codigo, etapa, expr="count(*)"):
+        return self._q(
+            f"SELECT {expr} FROM pas_etapa p JOIN edicao e ON e.id = p.edicao_id"
+            " WHERE e.codigo = ? AND p.etapa = ?", codigo, etapa)
+
+    def _verifica(self, codigo):
+        (listas, vazias, cursos, registros, inscricoes, aprovados, espera, origem,
+         e1, e2, aus1, aus2) = ESPERADO_PAS[codigo]
+        rel = self.relatorios[codigo]
+        self.assertEqual(len(rel.listas_vazias), vazias)
+        self.assertEqual(rel.cursos, cursos)
+        self.assertEqual(self._e3(codigo, "count(*)"), registros)
+        self.assertEqual(self._e3(codigo, "count(DISTINCT r.inscricao)"), inscricoes)
+        self.assertEqual(self._e3(codigo, "sum(r.resultado = 'aprovado')"), aprovados)
+        self.assertEqual(self._e3(codigo, "sum(r.resultado = 'lista-espera')"), espera)
+        self.assertEqual(self._e3(codigo, "count(r.cota_origem)"), origem)
+        self.assertEqual(self._etapa(codigo, 1), e1)
+        self.assertEqual(self._etapa(codigo, 2), e2)
+        self.assertEqual(self._etapa(codigo, 1, "sum(p.ausente)"), aus1)
+        self.assertEqual(self._etapa(codigo, 2, "sum(p.ausente)"), aus2)
+
+    def test_pas_2023(self): self._verifica("PAS_2023")
+    def test_pas_2024(self): self._verifica("PAS_2024")
+    def test_pas_2025(self): self._verifica("PAS_2025")
+
+    def test_lista_vazia_do_pas_2023(self):
+        self.assertEqual(self.relatorios["PAS_2023"].listas_vazias, ["LG3051501.pdf"])
+
+    def test_totais_do_catalogo(self):
+        self.assertEqual(self._q(
+            "SELECT count(*) FROM resultado r JOIN curso c ON c.id = r.curso_id"
+            " JOIN edicao e ON e.id = c.edicao_id WHERE e.tipo != 'PAS'"), 152106)
+        self.assertEqual(self._q(
+            "SELECT count(*) FROM resultado r JOIN curso c ON c.id = r.curso_id"
+            " JOIN edicao e ON e.id = c.edicao_id WHERE e.tipo = 'PAS'"), 15265)
+        self.assertEqual(self._q("SELECT count(*) FROM pas_etapa"), 55343)
+        self.assertEqual(self._q("SELECT count(*) FROM edicao"), 10)
+
+    def test_conferencia_cronologica_sem_divergencia(self):
+        # a extração concluiu sem erro e conferiu notas de E1/E2 de fato
+        self.assertGreater(self.relatorios["PAS_2024"].conferencias, 0)
+        self.assertGreater(self.relatorios["PAS_2025"].conferencias, 0)
+
+    def test_busca_sobre_as_dez_edicoes(self):
+        import time
+        indice = Indice.do_banco(self.conn)
+        self.assertEqual(len(indice.nomes), 68488)
+        for q in ("pedro henrique de souza", "maria silva", "joao", "xyzqw"):
+            t = time.perf_counter()
+            indice.buscar(q)
+            self.assertLess(time.perf_counter() - t, 0.3, q)

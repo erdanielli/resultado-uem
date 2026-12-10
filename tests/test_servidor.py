@@ -8,7 +8,13 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from resultado_uem.apresentacao import COTA_ROTULO, candidato_para_dict, situacao_texto
+from resultado_uem.apresentacao import (
+    COTA_ROTULO,
+    candidato_para_dict,
+    opcao_para_dict,
+    situacao_texto,
+    turma_para_dict,
+)
 from resultado_uem.busca import Opcao
 from resultado_uem.config import INVERNO_2026, Edicao
 from resultado_uem.db import conectar
@@ -67,6 +73,94 @@ class RotulosOpcaoTest(unittest.TestCase):
         self.assertIn("situacao", d["opcoes"][0])
 
 
+class SituacaoSemOpcaoTest(unittest.TestCase):
+    def test_aprovado_por_cota_sem_opcao(self):
+        o = op(opcao=None, cota="social")
+        self.assertEqual(situacao_texto(o), "Aprovado — cota social")
+        d = opcao_para_dict(o)
+        self.assertEqual((d["opcao"], d["detalhe"], d["cota_rotulo"]), (None, "Cota social", "Social"))
+
+    def test_lista_de_espera_sem_opcao_nem_cota(self):
+        o = op(resultado="lista-espera", opcao=None, cota=None)
+        self.assertEqual(situacao_texto(o), "Em lista de espera")
+        d = opcao_para_dict(o)
+        self.assertEqual((d["detalhe"], d["cota_rotulo"]), ("", None))
+
+    def test_com_opcao_o_detalhe_continua_o_mesmo(self):
+        self.assertEqual(opcao_para_dict(op(opcao=2, cota="social"))["detalhe"], "2ª opção · Social")
+
+
+class TurmaParaDictTest(unittest.TestCase):
+    def _turma(self, etapas, e3):
+        from tests.test_busca import _banco_pas
+        from resultado_uem.busca import expandir_pas, Acerto
+        conn = _banco_pas(etapas=etapas, e3=e3)
+        return expandir_pas(conn, [Acerto("MARIA SILVA", 100.0)])[0]
+
+    def test_turma_com_tres_etapas(self):
+        t = self._turma(
+            [("PAS_2023", 1, "202311111-1", "MARIA SILVA"),
+             ("PAS_2024", 2, "202311111-1", "MARIA SILVA")],
+            [("PAS_2025", "202311111-1", "MARIA SILVA", 1, "aprovado")])
+        d = turma_para_dict(t)
+        self.assertEqual((d["tipo"], d["rotulo"], d["rotulo_extenso"]),
+                         ("pas", "PAS 2023–2025", "Programa de Avaliação Seriada"))
+        self.assertEqual([(e["etapa"], e["ano"]) for e in d["etapas"]],
+                         [(1, 2023), (2, 2024), (3, 2025)])
+        e3 = d["etapas"][2]
+        self.assertEqual((e3["total"], len(e3["opcoes"])), (100.0, 1))
+
+    def test_etapa_conhecida_so_pela_etapa_3(self):
+        t = self._turma([], [("PAS_2023", "202111111-1", "MARIA SILVA", None, "lista-espera")])
+        d = turma_para_dict(t)
+        self.assertEqual(d["rotulo"], "PAS 2023")
+        e1, e2, e3 = d["etapas"]
+        self.assertEqual((e1["ano"], e1["total"], e1["objetivas"], e1["redacao"]),
+                         (None, 80.0, None, None))
+        self.assertEqual((e2["ano"], e2["total"]), (None, 90.0))
+        self.assertEqual(e3["opcoes"][0]["situacao"], "Em lista de espera")
+
+    def test_turma_sem_etapa_3(self):
+        t = self._turma([("PAS_2024", 1, "202411111-1", "MARIA SILVA"),
+                         ("PAS_2025", 2, "202411111-1", "MARIA SILVA")], [])
+        d = turma_para_dict(t)
+        self.assertEqual([e["etapa"] for e in d["etapas"]], [1, 2])
+        self.assertNotIn("opcoes", d["etapas"][1])
+
+    def test_ausente(self):
+        from tests.test_busca import _banco_pas
+        from resultado_uem.busca import expandir_pas, Acerto
+        conn = _banco_pas(etapas=[("PAS_2025", 2, "202511111-1", "MARIA SILVA")])
+        conn.execute("UPDATE pas_etapa SET ausente = 1, objetivas = NULL, redacao = NULL,"
+                     " total = NULL")
+        d = turma_para_dict(expandir_pas(conn, [Acerto("MARIA SILVA", 100.0)])[0])
+        self.assertEqual((d["etapas"][0]["ausente"], d["etapas"][0]["total"]), (True, None))
+
+
+class StatusPasTest(unittest.TestCase):
+    def test_com_e_sem_pas(self):
+        from tests.test_busca import _banco_pas
+        from resultado_uem.servidor import Estado
+        sem = Estado(_banco_pas(vestibular=[("INV_2026", "1-0", "MARIA SILVA")]))
+        self.assertIsNone(sem.status()["pas"])
+        com = Estado(_banco_pas(
+            vestibular=[("INV_2026", "1-0", "MARIA SILVA")],
+            etapas=[("PAS_2023", 1, "202311111-1", "MARIA SILVA"),
+                    ("PAS_2025", 2, "202311111-1", "MARIA SILVA")]))
+        st = com.status()
+        self.assertEqual(st["pas"], "PAS 2023–2025")
+        self.assertEqual([e["codigo"] for e in st["edicoes"]], ["INV_2026"])
+        r = com.buscar("maria silva")
+        self.assertEqual([c["tipo"] for c in r["candidatos"]], ["vestibular", "pas"])
+
+    def test_so_pas_conta_como_carregada(self):
+        from tests.test_busca import _banco_pas
+        from resultado_uem.servidor import Estado
+        st = Estado(_banco_pas(etapas=[("PAS_2025", 1, "202511111-1", "MARIA SILVA")])).status()
+        self.assertTrue(st["carregada"])
+        self.assertEqual((st["edicoes"], st["pas"]), ([], "PAS 2025"))
+
+
 def subir(banco):
     srv = criar_servidor(banco, porta=0)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -118,7 +212,7 @@ class ServidorRealTest(unittest.TestCase):
 
     def test_status_inicial(self):
         st = json.loads(get(self.srv, "/api/status"))
-        self.assertEqual(st, {"carregada": True, "edicoes": [
+        self.assertEqual(st, {"carregada": True, "pas": None, "edicoes": [
             {"codigo": "INV_2026", "titulo": "Inverno 2026", "rotulo": "01/2026",
              "candidatos": 10570},
             {"codigo": "VER_2024", "titulo": "Verão 2024", "rotulo": "02/2024",

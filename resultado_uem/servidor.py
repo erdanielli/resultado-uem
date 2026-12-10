@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from .apresentacao import candidato_para_dict
+from .apresentacao import item_para_dict, rotulo_pas
 from .busca import Indice, consultar
 from .config import edicao_por_id, ordem_da_edicao
 from .db import conectar
@@ -30,7 +30,14 @@ class Estado:
         linhas = conn.execute(
             "SELECT e.codigo, e.titulo, (SELECT count(DISTINCT r.inscricao) FROM resultado r"
             " JOIN curso c ON c.id = r.curso_id WHERE c.edicao_id = e.id) AS n FROM edicao e"
+            " WHERE e.tipo != 'PAS'"
         ).fetchall()
+        pas = [r[0] for r in conn.execute(
+            "SELECT e.codigo FROM edicao e WHERE e.tipo = 'PAS' AND ("
+            " EXISTS (SELECT 1 FROM pas_etapa p WHERE p.edicao_id = e.id)"
+            " OR EXISTS (SELECT 1 FROM curso c JOIN resultado r ON r.curso_id = c.id"
+            "            WHERE c.edicao_id = e.id))")]
+        self.pas = rotulo_pas(pas) if pas else None
         # da mais recente para a mais antiga, como no seletor da página
         linhas.sort(key=lambda r: ordem_da_edicao(r["codigo"]), reverse=True)
         self.edicoes = [
@@ -40,20 +47,20 @@ class Estado:
         ]
 
     def status(self) -> dict:
-        if not self.edicoes:
+        if not self.edicoes and not self.pas:
             return {
                 "carregada": False,
                 "mensagem": "Nenhuma edição foi carregada. Execute a coleta e a extração: "
                 "python3 -m resultado_uem coletar && python3 -m resultado_uem extrair",
             }
-        return {"carregada": True, "edicoes": self.edicoes}
+        return {"carregada": True, "edicoes": self.edicoes, "pas": self.pas}
 
     def buscar(self, consulta: str) -> dict:
-        if not self.edicoes:
+        if not self.edicoes and not self.pas:
             return {"candidatos": [], "motivo": self.status()["mensagem"]}
         resp = consultar(self.conn, self.indice, consulta)
         return {
-            "candidatos": [candidato_para_dict(c) for c in resp.candidatos],
+            "candidatos": [item_para_dict(c) for c in resp.candidatos],
             "motivo": resp.motivo,
         }
 

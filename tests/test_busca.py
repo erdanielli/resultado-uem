@@ -156,6 +156,125 @@ class OrdemEntreEdicoesTest(unittest.TestCase):
         self.assertIn(("INV_2023", "Maria Silva"), [(c.edicao, c.nome) for c in r.candidatos])
 
 
+def _banco_pas(etapas=(), e3=(), vestibular=()):
+    """Banco sintético. etapas: (edição, etapa, inscrição, nome); e3: (edição, inscrição,
+    nome, opção, resultado); vestibular: (edição, inscrição, nome)."""
+    conn = conectar(":memory:")
+    ids: dict[str, int] = {}
+    cursos: dict[tuple[str, int], int] = {}
+
+    def edicao(codigo, opcao=1):
+        if codigo not in ids:
+            i = ids[codigo] = len(ids) + 1
+            tipo, ano = codigo.split("_")
+            conn.execute("INSERT INTO edicao (id, codigo, tipo, ano, titulo) VALUES (?,?,?,?,?)",
+                         (i, codigo, tipo, int(ano), codigo))
+        return ids[codigo]
+
+    def curso(codigo, opcao):  # um curso por opção, para que o par (curso, inscrição) seja único
+        if (codigo, opcao) not in cursos:
+            cursos[(codigo, opcao)] = len(cursos) + 1
+            conn.execute("INSERT INTO curso (id, edicao_id, codigo, nome, turno, campus, arquivo)"
+                         " VALUES (?,?,?,?,?,?,?)", (cursos[(codigo, opcao)], edicao(codigo),
+                                                     str(opcao), f"Curso {opcao}", "Noturno",
+                                                     "Maringá", "x"))
+        return cursos[(codigo, opcao)]
+
+    for ed, etapa, insc, nome in etapas:
+        conn.execute(
+            "INSERT INTO pas_etapa (edicao_id, etapa, inscricao, nome, nome_norm, objetivas,"
+            " redacao, total, ausente, situacao_raw, arquivo) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (edicao(ed), etapa, insc, nome, normalizar(nome), 10.0, 20.0, 30.0, 0,
+             "CLASSIFICADO", "x"))
+    for ed, insc, nome, opcao, res in e3:
+        conn.execute(
+            "INSERT INTO resultado (curso_id, inscricao, nome, nome_norm, clas, situacao_raw,"
+            " resultado, opcao, cota, nota_e3, nota_e2, nota_e1) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            (curso(ed, opcao or 0), insc, nome, normalizar(nome), 1, "x", res, opcao,
+             "universal" if opcao else None, 100.0, 90.0, 80.0))
+    for ed, insc, nome in vestibular:
+        conn.execute(
+            "INSERT INTO resultado (curso_id, inscricao, nome, nome_norm, clas, situacao_raw,"
+            " resultado, opcao, cota) VALUES (?,?,?,?,?,?,?,?,?)",
+            (curso(ed, 1), insc, nome, normalizar(nome), 1, "x", "lista-espera", 1, "universal"))
+    conn.commit()
+    return conn
+
+
+def _busca_pas(q, **dados):
+    conn = _banco_pas(**dados)
+    return consultar(conn, Indice.do_banco(conn), q).candidatos
+
+
+class TurmaPasTest(unittest.TestCase):
+    def test_turma_com_tres_etapas(self):
+        r = _busca_pas(
+            "maria silva",
+            etapas=[("PAS_2023", 1, "202311111-1", "MARIA SILVA"),
+                    ("PAS_2024", 2, "202311111-1", "MARIA SILVA")],
+            e3=[("PAS_2025", "202311111-1", "MARIA SILVA", 1, "lista-espera"),
+                ("PAS_2025", "202311111-1", "MARIA SILVA", 2, "lista-espera")])
+        self.assertEqual(len(r), 1)
+        t = r[0]
+        self.assertEqual(t.inscricao, "202311111-1")
+        self.assertEqual(sorted((e.edicao, e.etapa) for e in t.etapas12),
+                         [("PAS_2023", 1), ("PAS_2024", 2)])
+        self.assertEqual(len(t.etapas3), 1)
+        self.assertEqual([o.opcao for o in t.etapas3[0].opcoes], [1, 2])
+        self.assertEqual(t.edicoes, ["PAS_2023", "PAS_2024", "PAS_2025"])
+
+    def test_homonimos_viram_duas_turmas(self):
+        r = _busca_pas("maria silva", etapas=[
+            ("PAS_2024", 1, "202411111-1", "MARIA SILVA"),
+            ("PAS_2024", 1, "202422222-2", "MARIA SILVA")])
+        self.assertEqual(sorted(t.inscricao for t in r), ["202411111-1", "202422222-2"])
+
+    def test_sobrenome_acrescentado_encontra_a_turma_inteira(self):
+        r = _busca_pas("maria silva de souza", etapas=[
+            ("PAS_2024", 1, "202311111-1", "MARIA SILVA"),
+            ("PAS_2025", 2, "202311111-1", "MARIA SILVA DE SOUZA")])
+        self.assertEqual(len(r), 1)
+        self.assertEqual(len(r[0].etapas12), 2)
+        self.assertEqual(r[0].nome, "MARIA SILVA DE SOUZA")  # etapa mais recente
+
+    def test_grafia_identica_define_a_proximidade(self):
+        r = _busca_pas("maria silva", etapas=[
+            ("PAS_2024", 1, "202311111-1", "MARIA SILVA"),
+            ("PAS_2025", 2, "202311111-1", "MARIA SILVA DE SOUZA")])
+        self.assertEqual(len(r), 1)
+        self.assertAlmostEqual(r[0].nota, 100.0)
+
+    def test_pas_e_vestibular_sem_vinculo(self):
+        r = _busca_pas(
+            "maria silva",
+            etapas=[("PAS_2024", 1, "202411111-1", "MARIA SILVA")],
+            vestibular=[("INV_2024", "11111-1", "MARIA SILVA")])
+        self.assertEqual(len(r), 2)
+        self.assertEqual({type(c).__name__ for c in r}, {"Candidato", "TurmaPas"})
+
+    def test_pas_e_vestibular_do_mesmo_ano(self):
+        r = _busca_pas(
+            "maria silva",
+            etapas=[("PAS_2025", 1, "202511111-1", "MARIA SILVA")],
+            vestibular=[("VER_2025", "11111-1", "MARIA SILVA")])
+        self.assertEqual([type(c).__name__ for c in r], ["TurmaPas", "Candidato"])
+
+    def test_turma_pela_edicao_mais_recente(self):
+        r = _busca_pas(
+            "maria silva",
+            etapas=[("PAS_2023", 1, "202211111-1", "MARIA SILVA"),
+                    ("PAS_2024", 2, "202211111-1", "MARIA SILVA")],
+            vestibular=[("INV_2025", "11111-1", "MARIA SILVA")])
+        self.assertEqual([type(c).__name__ for c in r], ["Candidato", "TurmaPas"])
+
+    def test_pas_so_com_e3_sem_opcao(self):
+        r = _busca_pas("maria silva", e3=[("PAS_2023", "202111111-1", "MARIA SILVA", None,
+                                           "lista-espera")])
+        self.assertEqual(len(r), 1)
+        self.assertIsNone(r[0].etapas3[0].opcoes[0].opcao)
+        self.assertEqual(r[0].etapas12, [])
+
+
 CACHE = Path(__file__).resolve().parent.parent / "dados" / "cache"
 TEM_CACHE = len(list(INVERNO_2026.dir_cache(CACHE).glob("*.pdf"))) == 84
 
