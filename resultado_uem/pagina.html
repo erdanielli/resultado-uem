@@ -20,6 +20,7 @@
     --barra: rgba(242,242,247,.82);
     --ok: #248A3D; --ok-texto: #1E7B34; --ok-fundo: #E6F4EA;
     --espera: #8E8E93; --acento: #007AFF; --dica: #1C1C1E; --dica-texto: #FFFFFF;
+    --pas-cartao: #EEEDFB; --pas-bloco: #E1DFF7; --pas-texto: #4B49C7;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -28,6 +29,7 @@
       --barra: rgba(0,0,0,.78);
       --ok: #30D158; --ok-texto: #30D158; --ok-fundo: #12301B;
       --espera: #8E8E93; --acento: #0A84FF; --dica: #F2F2F7; --dica-texto: #000000;
+      --pas-cartao: #1D1B33; --pas-bloco: #2A2749; --pas-texto: #A5A3FF;
     }
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -64,7 +66,39 @@
   #limpar svg { width: 18px; height: 18px; }
   main { padding: 8px calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 40px) calc(env(safe-area-inset-left) + 16px); }
   .msg { text-align: center; color: var(--suave); margin: 40px 8px; }
-  .cand { background: var(--cartao); border-radius: 22px; padding: 16px; margin: 12px 0; }
+  .linha { position: relative; margin: 12px 0; }
+  .linha.saindo { overflow: hidden; }
+  .cand { position: relative; background: var(--cartao); border-radius: 22px; padding: 16px; touch-action: pan-y; }
+  .cand.pas { --cartao: var(--pas-cartao); --bloco: var(--pas-bloco); }
+  .cand.pas .rotulo-pas { color: var(--pas-texto); }
+  .fundo {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: flex-end; gap: 8px;
+    padding-right: 24px; border-radius: 22px; background: #FF3B30; color: #fff; font-weight: 600;
+  }
+  .fundo svg { width: 22px; height: 22px; transition: transform .15s; }
+  .linha.arrastando .fundo { display: flex; }
+  .linha.pronto .fundo { background: #D70015; }
+  .linha.pronto .fundo svg { transform: scale(1.3); }
+  .linha.arrastando { -webkit-user-select: none; user-select: none; }
+  .ocultar {
+    display: none; position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; border: 0; padding: 0;
+    border-radius: 50%; background: transparent; color: var(--suave); align-items: center; justify-content: center; cursor: pointer;
+  }
+  .ocultar svg { width: 18px; height: 18px; }
+  .ocultar:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) {
+    .ocultar { display: flex; }
+    .cand h2 { padding-right: 36px; }
+  }
+  #toast {
+    position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 14px;
+    bottom: calc(env(safe-area-inset-bottom) + 16px); background: var(--dica); color: var(--dica-texto);
+    font-size: 15px; padding: 10px 10px 10px 16px; border-radius: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.25); white-space: nowrap;
+  }
+  #toast.visivel { display: flex; }
+  #toast button { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; padding: 6px 8px; border-radius: 8px; cursor: pointer; text-decoration: underline; }
+  #toast button:focus-visible { outline: 2px solid var(--acento); }
+  @media (prefers-reduced-motion: reduce) { .cand, .linha, .fundo svg { transition: none !important; } }
   .cand h2 { font-size: 19px; line-height: 24px; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
   .meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 10px; }
   .ic {
@@ -155,6 +189,7 @@
 <symbol id="i-calculator" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></symbol>
 <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+<symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></symbol>
 </defs>
 </svg>
 
@@ -177,11 +212,13 @@
 <main id="saida"></main>
 </div>
 <div id="hint" role="tooltip"></div>
+<div id="toast" role="status"><span>Cartão ocultado</span><button type="button" id="desfazer">Desfazer</button></div>
 
 <script>
 const $ = (id) => document.getElementById(id);
 const SVG = "http://www.w3.org/2000/svg";
-let timer, seq = 0, status;
+let timer, seq = 0, status, ultima = null;
+const ocultos = new Set();
 
 function el(tag, cls, txt) {
   const e = document.createElement(tag);
@@ -313,18 +350,124 @@ function turma(t) {
   const meta = el("div", "meta");
   meta.append(
     botao("ic", "Inscrição", "Inscrição " + t.inscricao, icone("hash"), el("span", "", t.inscricao)),
-    botao("ic", t.rotulo_extenso, t.rotulo_extenso, icone("calendar"), el("span", "", t.rotulo)));
+    botao("ic rotulo-pas", t.rotulo_extenso, t.rotulo_extenso, icone("calendar"), el("span", "", t.rotulo)));
+  box.classList.add("pas");
   box.append(el("h2", "", t.nome), meta);
   for (const e of t.etapas) box.append(etapa(e));
   return box;
 }
 
-function render(dados) {
+const chave = (c) => c.tipo === "pas" ? "p:" + c.inscricao : "v:" + c.edicao + ":" + c.inscricao;
+
+// envolve o cartão numa linha com o fundo vermelho do swipe
+function linha(c) {
+  const ln = el("div", "linha");
+  const cand = c.tipo === "pas" ? turma(c) : cartao(c);
+  ln.dataset.chave = chave(c);
+  const fundo = el("div", "fundo");
+  fundo.setAttribute("aria-hidden", "true");
+  fundo.append(icone("eye-off"), el("span", "", "Ocultar"));
+  const b = botao("ocultar", "Ocultar", "Ocultar " + c.nome, icone("eye-off"));
+  b.addEventListener("click", () => ocultar(ln));
+  cand.append(b);
+  ln.append(fundo, cand);
+  return ln;
+}
+
+function render(dados = ultima) {
+  ultima = dados;
   if (dados.motivo) return aviso(dados.motivo);
   if (!dados.candidatos.length)
     return aviso("Nada foi encontrado para essa consulta. Tente outra grafia ou menos palavras.");
-  $("saida").replaceChildren(...dados.candidatos.map((c) => c.tipo === "pas" ? turma(c) : cartao(c)));
+  const visiveis = dados.candidatos.filter((c) => !ocultos.has(chave(c)));
+  if (!visiveis.length)
+    return aviso("Todos os resultados desta busca foram ocultados. Limpe a busca para vê-los de novo.");
+  $("saida").replaceChildren(...visiveis.map(linha));
 }
+
+// ---- ocultar e desfazer
+const semMovimento = matchMedia("(prefers-reduced-motion: reduce)");
+let ultimoOculto = null, timerToast;
+function fecharToast() { clearTimeout(timerToast); ultimoOculto = null; $("toast").classList.remove("visivel"); }
+function ocultar(ln) {
+  if (ln.classList.contains("saindo")) return;
+  ln.classList.add("saindo", "arrastando");
+  const k = ln.dataset.chave, cand = ln.querySelector(".cand");
+  const fim = () => {
+    ocultos.add(k); ultimoOculto = k; esconder(); render();
+    $("toast").classList.add("visivel");
+    clearTimeout(timerToast); timerToast = setTimeout(fecharToast, 4000);
+  };
+  if (semMovimento.matches) return void setTimeout(fim, 0);
+  cand.style.transition = "transform .22s ease-in";
+  cand.style.transform = "translateX(-110%)";
+  setTimeout(() => {
+    ln.style.height = ln.offsetHeight + "px";
+    ln.offsetHeight;
+    ln.style.transition = "height .2s, margin .2s";
+    ln.style.height = "0"; ln.style.marginTop = "0"; ln.style.marginBottom = "0";
+    setTimeout(fim, 200);
+  }, 220);
+}
+$("desfazer").addEventListener("click", () => {
+  if (ultimoOculto) { ocultos.delete(ultimoOculto); render(); }
+  fecharToast();
+});
+
+// ---- gesto de arrastar para a esquerda (Pointer Events)
+let g = null, ultimoArrasto = 0;
+const arrastando = () => g && g.estado === "arrastando";
+function volta(ln, cand) {
+  cand.style.transition = "transform .35s cubic-bezier(.34,1.56,.64,1)";
+  cand.style.transform = "";
+  ln.classList.remove("pronto");
+  setTimeout(() => { ln.classList.remove("arrastando"); cand.style.transition = ""; }, 350);
+}
+$("saida").addEventListener("pointerdown", (e) => {
+  const cand = e.target.closest(".cand");
+  if (!cand || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
+  const ln = cand.parentElement;
+  if (ln.classList.contains("saindo")) return;
+  g = { ln, cand, id: e.pointerId, x0: e.clientX, y0: e.clientY, estado: "indeciso", dx: 0, pts: [] };
+});
+$("saida").addEventListener("pointermove", (e) => {
+  if (!g || e.pointerId !== g.id) return;
+  const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+  if (g.estado === "indeciso") {
+    if (Math.hypot(dx, dy) < 10) return;
+    if (Math.abs(dx) <= 1.2 * Math.abs(dy)) { g = null; return; }
+    g.estado = "arrastando";
+    try { g.cand.setPointerCapture(e.pointerId); } catch (_) {}
+    esconder();
+    g.ln.classList.add("arrastando");
+    g.cand.style.transition = "none";
+  }
+  g.dx = dx < 0 ? dx : dx / 6;
+  g.cand.style.transform = "translateX(" + g.dx + "px)";
+  g.ln.classList.toggle("pronto", -g.dx > 0.35 * g.cand.offsetWidth);
+  g.pts.push([e.timeStamp, g.dx]);
+  if (g.pts.length > 6) g.pts.shift();
+});
+function soltar(e, cancelado) {
+  if (!g || e.pointerId !== g.id) return;
+  const { ln, cand, dx, pts, estado } = g;
+  g = null;
+  if (estado !== "arrastando") return;
+  ultimoArrasto = performance.now();
+  let v = 0;
+  if (pts.length > 1) {
+    const [t0, x0] = pts[0], [t1, x1] = pts[pts.length - 1];
+    v = t1 > t0 ? (x1 - x0) / (t1 - t0) : 0;
+  }
+  const sair = !cancelado && (-dx > 0.35 * cand.offsetWidth || (v < -0.6 && -dx >= 40));
+  if (sair) ocultar(ln); else volta(ln, cand);
+}
+$("saida").addEventListener("pointerup", (e) => soltar(e, false));
+$("saida").addEventListener("pointercancel", (e) => soltar(e, true));
+// o clique que o navegador gera ao soltar o arrasto não deve abrir hint
+addEventListener("click", (e) => {
+  if (performance.now() - ultimoArrasto < 50) { e.stopPropagation(); e.preventDefault(); }
+}, true);
 
 function inicio() {
   if (!status.carregada) return aviso(status.mensagem);
@@ -341,7 +484,7 @@ function inicio() {
 async function buscar() {
   const q = $("q").value;
   $("limpar").classList.toggle("visivel", q.length > 0);
-  if (!q.trim()) { seq++; return inicio(); }
+  if (!q.trim()) { seq++; ocultos.clear(); ultima = null; fecharToast(); return inicio(); }
   const id = ++seq;
   try {
     const r = await fetch("/api/busca?q=" + encodeURIComponent(q));
@@ -370,7 +513,7 @@ function esconder() { ativo = null; hint.classList.remove("visivel"); }
 const alvo = (e) => e.target.closest && e.target.closest("[data-hint]");
 
 document.addEventListener("pointerdown", (e) => { tipoPonteiro = e.pointerType || "mouse"; if (!alvo(e)) esconder(); }, true);
-document.addEventListener("pointerover", (e) => { const b = alvo(e); if (b && e.pointerType === "mouse") mostrar(b); });
+document.addEventListener("pointerover", (e) => { if (arrastando()) return; const b = alvo(e); if (b && e.pointerType === "mouse") mostrar(b); });
 document.addEventListener("pointerout", (e) => { if (e.pointerType === "mouse" && alvo(e)) esconder(); });
 document.addEventListener("click", (e) => {
   const b = alvo(e);

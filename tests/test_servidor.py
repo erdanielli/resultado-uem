@@ -272,6 +272,12 @@ class ServidorRealTest(unittest.TestCase):
         self.assertNotIn("<select", html)
         self.assertNotIn("https://", html.replace("https://lucide.dev", ""))
 
+    def test_pagina_destaca_pas_e_oculta_cartao(self):
+        html = get(self.srv, "/").decode()
+        for trecho in ("--pas-cartao", ".cand.pas", "touch-action: pan-y", 'id="toast"',
+                       'id="i-eye-off"'):
+            self.assertIn(trecho, html)
+
     def test_estaticos(self):
         base = f"http://127.0.0.1:{self.srv.server_port}"
         for caminho, tipo in (("/icone.png", "image/png"),
