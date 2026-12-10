@@ -1,0 +1,8 @@
+dados/
+.git
+.venv
+.idea
+openspec/
+tests/
+__pycache__
+*.egg-info

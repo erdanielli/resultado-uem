@@ -1,0 +1,28 @@
+app = "resultado-uem"
+primary_region = "gru"
+
+[env]
+  RESULTADO_UEM_DADOS = "/dados"
+
+[mounts]
+  source = "dados"
+  destination = "/dados"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  # grace_period largo: cobre uma reextração no boot
+  [[http_service.checks]]
+    method = "GET"
+    path = "/api/status"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "5m"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

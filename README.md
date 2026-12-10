@@ -103,3 +103,53 @@ cd resultado_uem && magick icone.svg -resize 180x180 icone.png
 ```
 python3 -m unittest discover -s tests -t .
 ```
+
+## Hospedagem no Fly.io
+
+A consulta roda num contêiner (`Dockerfile`) com os dados num volume Fly montado em
+`/dados` (`RESULTADO_UEM_DADOS`). A imagem não traz PDFs nem banco.
+
+**Atenção: a página hospedada é pública, sem autenticação.** No contêiner o servidor
+sobe com `--host 0.0.0.0` de forma intencional (o padrão local continua `127.0.0.1`).
+Ela pede `noindex` aos buscadores (`/robots.txt` e `X-Robots-Tag`), o que não é
+proteção de acesso. Os nomes buscados não vão para o log.
+
+### Primeira vez
+
+```
+fly apps create resultado-uem
+fly volumes create dados --region gru --size 1
+fly deploy --ha=false                     # sobe vazio: "nenhuma edição foi carregada"
+```
+
+### Seed do cache (uma vez)
+
+```
+tar czf cache.tgz -C dados cache
+fly ssh sftp put cache.tgz /dados/cache.tgz
+fly ssh console -C "tar xzf /dados/cache.tgz -C /dados"
+fly ssh console -C "rm /dados/cache.tgz"
+fly machine restart <id da máquina>    # id em "fly machine list"
+```
+
+No boot, `preparar` extrai o banco do cache (1 a 2 min) e a página passa a responder.
+
+### Boot, edição nova e rollback
+
+- Durante a reextração o health check do Fly pode acusar falha (o servidor só sobe depois do
+  `preparar`; o `grace_period` vale no máximo 1 minuto). É esperado.
+- A cada boot, `python -m resultado_uem preparar` coleta só as edições do catálogo sem
+  pasta no cache e reextrai o banco apenas se o código de extração (ou o `pdftotext`)
+  mudou. Se a extração falha, o banco anterior continua e o erro vai para `fly logs`.
+- Edição nova: inclua-a em `config.CATALOGO` e dê push na `main`. Se a coleta ficar
+  parcial: `fly ssh console -C "python -m resultado_uem coletar --edicao X"` e
+  `fly machine restart`.
+- Rollback: `fly releases` e `fly deploy --image <imagem anterior>`. Desligar o site:
+  `fly scale count 0`.
+
+### Deploy contínuo
+
+Push na `main` roda os testes e, se passarem, faz `flyctl deploy --remote-only`
+(`.github/workflows/deploy.yml`; secret `FLY_API_TOKEN`, gerado com
+`fly tokens create deploy`). Outras branches não publicam. O resultado aparece na aba
+Actions do GitHub e em `fly logs`.

@@ -19,6 +19,8 @@ ESTATICOS = {
     "/icone.png": (Path(__file__).with_name("icone.png"), "image/png"),
     "/manifest.json": (Path(__file__).with_name("manifest.json"), "application/manifest+json"),
 }
+# pede aos buscadores que não indexem; não é proteção de acesso
+ROBOTS = b"User-agent: *\nDisallow: /\n"
 
 
 class Estado:
@@ -72,6 +74,7 @@ def _handler(estado: Estado):
             self.send_header("Content-Type", tipo)
             self.send_header("Content-Length", str(len(corpo)))
             self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Robots-Tag", "noindex, nofollow")
             self.end_headers()
             self.wfile.write(corpo)
 
@@ -86,6 +89,8 @@ def _handler(estado: Estado):
             elif url.path in ESTATICOS:
                 arquivo, tipo = ESTATICOS[url.path]
                 self._enviar(200, tipo, arquivo.read_bytes())
+            elif url.path == "/robots.txt":
+                self._enviar(200, "text/plain; charset=utf-8", ROBOTS)
             elif url.path == "/api/status":
                 self._json(estado.status())
             elif url.path == "/api/busca":

@@ -132,3 +132,19 @@ class ServirHostTest(unittest.TestCase):
         self.assertEqual(host, "0.0.0.0")
         self.assertIn("porta 9000", msg)
         self.assertIn("todas as interfaces", msg)
+
+
+class PrepararCodigoTest(unittest.TestCase):
+    def _rodar(self, retorno):
+        with mock.patch("resultado_uem.preparo.preparar", return_value=retorno), \
+                mock.patch("resultado_uem.cli.checar_ambiente"):
+            return cli.main(["preparar"])
+
+    def test_codigos_de_saida(self):
+        self.assertEqual(self._rodar(0), 0)
+        self.assertEqual(self._rodar(1), 1)
+
+    def test_nao_aceita_edicao(self):
+        with mock.patch("resultado_uem.cli.checar_ambiente"), \
+                contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            cli.main(["preparar", "--edicao", "VER_2024"])

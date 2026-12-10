@@ -1,4 +1,4 @@
-"""Linha de comando: ``python -m resultado_uem {coletar,extrair,servir}``."""
+"""Linha de comando: ``python -m resultado_uem {coletar,extrair,preparar,servir}``."""
 from __future__ import annotations
 
 import argparse
@@ -85,6 +85,12 @@ def _cmd_extrair(args) -> int:
     return codigo
 
 
+def _cmd_preparar(args) -> int:
+    from .preparo import preparar
+
+    return preparar()
+
+
 def _mensagem_subida(host: str, porta: int) -> str:
     if host == "0.0.0.0":
         return f"Consulta na porta {porta} em todas as interfaces (rede local; Ctrl+C encerra)"
@@ -121,6 +127,9 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("extrair", help="interpreta os PDFs do cache e grava o banco SQLite")
     p.add_argument("--edicao", default=None, help="uma só edição, p. ex. VER_2024 (padrão: todas)")
     p.set_defaults(func=_cmd_extrair)
+
+    p = sub.add_parser("preparar", help="boot hospedado: coleta edições faltantes e reextrai por versão")
+    p.set_defaults(func=_cmd_preparar)
 
     p = sub.add_parser("servir", help="sobe a página de consulta (padrão: somente local)")
     p.add_argument("--porta", type=int, default=8000)

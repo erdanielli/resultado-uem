@@ -188,6 +188,29 @@ class SemDadosTest(unittest.TestCase):
                 srv.shutdown(); srv.server_close()
 
 
+class NaoIndexacaoTest(unittest.TestCase):
+    def test_cabecalho_em_todas_as_respostas_e_robots(self):
+        with tempfile.TemporaryDirectory() as d:
+            srv = subir(Path(d) / "vazio.sqlite")
+            base = f"http://127.0.0.1:{srv.server_port}"
+            try:
+                for caminho in ("/", "/icone.png", "/api/status", "/api/busca?q=maria",
+                                "/robots.txt"):
+                    with urllib.request.urlopen(base + caminho, timeout=10) as r:
+                        self.assertEqual(r.headers["X-Robots-Tag"], "noindex, nofollow", caminho)
+                with self.assertRaises(urllib.error.HTTPError) as cm:
+                    urllib.request.urlopen(base + "/nao-existe", timeout=10)
+                self.assertEqual(cm.exception.code, 404)
+                self.assertEqual(cm.exception.headers["X-Robots-Tag"], "noindex, nofollow")
+                with urllib.request.urlopen(base + "/robots.txt", timeout=10) as r:
+                    self.assertEqual(r.headers["Content-Type"], "text/plain; charset=utf-8")
+                    corpo = r.read().decode()
+                self.assertIn("User-agent: *", corpo)
+                self.assertIn("Disallow: /", corpo)
+            finally:
+                srv.shutdown(); srv.server_close()
+
+
 @unittest.skipUnless(TEM_CACHE, "cache do Inverno 2026 e do Verão 2024 ausente (rode a coleta)")
 class ServidorRealTest(unittest.TestCase):
     @classmethod
