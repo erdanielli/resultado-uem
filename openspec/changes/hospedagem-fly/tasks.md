@@ -69,14 +69,14 @@
 
 ## 5. Deploy contínuo
 
-- [ ] 5.1 Criar `.github/workflows/deploy.yml` (push na `main`; job `testes` com
+- [x] 5.1 Criar `.github/workflows/deploy.yml` (push na `main`; job `testes` com
   Python 3.12, `poppler-utils` e `unittest`; job `deploy` com `needs: testes`,
   `setup-flyctl` e `flyctl deploy --remote-only`; `concurrency` sem cancelamento) e
   verificar que o job `testes` passa no runner do GitHub
-- [ ] 5.2 Gerar o token com `fly tokens create deploy`, gravá-lo como secret
+- [x] 5.2 Gerar o token com `fly tokens create deploy`, gravá-lo como secret
   `FLY_API_TOKEN` no GitHub, e verificar com um push na `main` que só muda a página
   que o deploy termina e que o log da máquina mostra a subida sem reextração
-- [ ] 5.3 Verificar que um push em outra branch não dispara deploy, e documentar no
+- [x] 5.3 Verificar que um push em outra branch não dispara deploy, e documentar no
   README o fluxo "push na main publica" e onde ver o resultado (aba Actions,
   `fly logs`)
 
