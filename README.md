@@ -34,23 +34,48 @@ python3 -m resultado_uem extrair --edicao VER_2024    # só uma edição
 
 ## Consulta
 
-Sobe a página, servida **somente em 127.0.0.1** (outros hosts da rede não alcançam):
+Sobe a página, por padrão **somente em 127.0.0.1** (outros aparelhos da rede não alcançam):
 
 ```
 python3 -m resultado_uem servir            # porta 8000; use --porta N para trocar
 ```
 
 Abra <http://127.0.0.1:8000/> no navegador e digite o nome (acentos e pequenos
-erros de digitação não importam). O seletor ao lado do campo começa em "Todas as
-edições" e lista as edições carregadas, da mais recente para a mais antiga, com a
-quantidade de inscrições de cada uma; escolher uma edição refaz a busca só nela. Cada
-candidato aparece num bloco por edição e inscrição, identificado pelo título da
-edição (p. ex. "Inverno 2025"); o mesmo nome em várias edições gera vários blocos,
-da edição mais recente para a mais antiga. Sem dados extraídos, a página avisa que é
+erros de digitação não importam). Os resultados vêm sempre de todas as edições, da
+mais recente para a mais antiga. Cada candidato aparece num cartão por edição e
+inscrição, com a edição como `01/AAAA` (Inverno) ou `02/AAAA` (Verão); toque ou passe o
+mouse nos ícones para ver o significado. Sem dados extraídos, a página avisa que é
 preciso executar a coleta e a extração.
+
+### Uso pelo iPhone
+
+Descubra o IP da máquina na rede local (por exemplo `hostname -I`) e suba o servidor
+nesse endereço:
+
+```
+python3 -m resultado_uem servir --host 192.168.1.250
+```
+
+No Safari do iPhone, na mesma rede, abra `http://192.168.1.250:8000/`. Em
+"Compartilhar > Adicionar à Tela de Início" a página vira um atalho "UEM", aberto em
+tela cheia.
+
+Ligado só ao IP da rede, o servidor **deixa de responder em 127.0.0.1** na própria
+máquina; use o mesmo IP no navegador dela. `--host 0.0.0.0` atende todas as
+interfaces e não é recomendado. Qualquer aparelho da rede consegue consultar nomes
+enquanto o servidor estiver assim; os dados vêm de listas públicas da UEM.
 
 Os dados (cache de PDFs e banco) ficam em `dados/`, fora do git; defina
 `RESULTADO_UEM_DADOS=/outro/caminho` para mudar o local.
+
+### Ícone da Tela de Início
+
+`resultado_uem/icone.svg` é a fonte; `icone.png` (180x180, exigido pelo iOS) é gerado
+com ImageMagick e versionado:
+
+```
+cd resultado_uem && magick icone.svg -resize 180x180 icone.png
+```
 
 ## Testes
 

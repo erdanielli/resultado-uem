@@ -16,4 +16,4 @@ build-backend = "setuptools.build_meta"
 packages = ["resultado_uem"]
 
 [tool.setuptools.package-data]
-resultado_uem = ["pagina.html"]
+resultado_uem = ["pagina.html", "icone.png", "manifest.json"]

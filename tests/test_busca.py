@@ -92,67 +92,68 @@ class LimiarTest(unittest.TestCase):
         self.assertIn("3", r.motivo)
 
 
-class FiltroEdicaoTest(unittest.TestCase):
-    def test_filtro_antes_do_limite(self):
-        # 30 nomes mais próximos só na INV_2023; 30 mais distantes só na VER_2024
-        sufixo = [chr(65 + n // 26) + chr(65 + n % 26) for n in range(30)]
-        proximos = [(f"MARIA SILVA {x}", "INV_2023") for x in sufixo]
-        distantes = [(f"MARIA SILVA SANTOS OLIVEIRA {x}", "VER_2024") for x in sufixo]
-        indice = Indice(proximos + distantes)
-        sem = indice.buscar("maria silva")
-        self.assertEqual(len(sem.acertos), 20)
-        self.assertTrue(all(len(a.nome_norm.split()) == 3 for a in sem.acertos))
-        com = indice.buscar("maria silva", edicao="VER_2024")
-        self.assertEqual(len(com.acertos), 20)
-        self.assertTrue(all(len(a.nome_norm.split()) == 5 for a in com.acertos))
-
-    def test_edicao_nao_carregada_e_recusada_com_motivo(self):
-        indice = Indice([("MARIA SILVA", "INV_2023")])
-        r = indice.buscar("maria silva", edicao="VER_2099")
-        self.assertEqual(r.acertos, [])
-        self.assertIn("VER_2099", r.motivo)
-        self.assertIn("não está disponível", r.motivo)
-
-    def test_nome_em_varias_edicoes_aparece_uma_vez(self):
-        indice = Indice([("MARIA SILVA", "INV_2023"), ("MARIA SILVA", "VER_2024")])
-        self.assertEqual(len(indice.buscar("maria silva").acertos), 1)
-        self.assertEqual(len(indice.buscar("maria silva", edicao="INV_2023").acertos), 1)
-
-
-def _banco_com(edicoes):
+def _banco(registros):
+    """registros: (edicao, inscricao, nome, opcao) com nome_norm normalizado."""
     conn = conectar(":memory:")
-    for i, codigo in enumerate(edicoes, start=1):
-        tipo, ano = codigo.split("_")
-        conn.execute("INSERT INTO edicao (id, codigo, tipo, ano, titulo) VALUES (?,?,?,?,?)",
-                     (i, codigo, tipo, int(ano), codigo))
-        conn.execute("INSERT INTO curso (id, edicao_id, codigo, nome, turno, campus, arquivo)"
-                     " VALUES (?,?,?,?,?,?,?)", (i, i, "1", "Curso", "N", "M", "x"))
+    ids = {}
+    for edicao, inscricao, nome, opcao in registros:
+        if edicao not in ids:
+            i = ids[edicao] = len(ids) + 1
+            tipo, ano = edicao.split("_")
+            conn.execute("INSERT INTO edicao (id, codigo, tipo, ano, titulo) VALUES (?,?,?,?,?)",
+                         (i, edicao, tipo, int(ano), edicao))
+            conn.execute("INSERT INTO curso (id, edicao_id, codigo, nome, turno, campus, arquivo)"
+                         " VALUES (?,?,?,?,?,?,?)", (i, i, "1", "Curso", "N", "M", "x"))
         conn.execute(
             "INSERT INTO resultado (curso_id, inscricao, nome, nome_norm, clas, situacao_raw,"
             " resultado, opcao, cota) VALUES (?,?,?,?,?,?,?,?,?)",
-            (i, f"0000{i}-0", "Maria Silva", "MARIA SILVA", 1, "L.Espera 1a. Op. (Univ)",
-             "lista-espera", 1, "universal"))
+            (ids[edicao], inscricao, nome, normalizar(nome), 1, "L.Espera 1a. Op. (Univ)",
+             "lista-espera", opcao, "universal"))
     conn.commit()
     return conn
+
+
+def _consulta(registros, q):
+    conn = _banco(registros)
+    return consultar(conn, Indice.do_banco(conn), q)
 
 
 class OrdemEntreEdicoesTest(unittest.TestCase):
     def test_mais_recente_primeiro_e_verao_antes_do_inverno(self):
         # inseridas fora de ordem de propósito
-        conn = _banco_com(["INV_2023", "VER_2025", "INV_2025", "VER_2024", "INV_2026"])
-        indice = Indice.do_banco(conn)
-        r = consultar(conn, indice, "maria silva")
+        r = _consulta([(e, "1-0", "Maria Silva", 1) for e in
+                       ["INV_2023", "VER_2025", "INV_2025", "VER_2024", "INV_2026"]], "maria silva")
         self.assertEqual([c.edicao for c in r.candidatos],
                          ["INV_2026", "VER_2025", "INV_2025", "VER_2024", "INV_2023"])
 
-    def test_expansao_filtrada_pela_edicao(self):
-        conn = _banco_com(["INV_2023", "VER_2024", "INV_2026"])
-        indice = Indice.do_banco(conn)
-        r = consultar(conn, indice, "maria silva", edicao="VER_2024")
-        self.assertEqual([c.edicao for c in r.candidatos], ["VER_2024"])
-        r = consultar(conn, indice, "maria silva", edicao="VER_2025")
-        self.assertEqual(r.candidatos, [])
-        self.assertIn("VER_2025", r.motivo)
+    def test_cenario_inv2026_ver2024_inv2023(self):
+        r = _consulta([("INV_2023", "1-0", "Maria Silva", 1), ("INV_2026", "2-0", "Maria Silva", 1),
+                       ("VER_2024", "3-0", "Maria Silva", 1)], "maria silva")
+        self.assertEqual([c.edicao for c in r.candidatos], ["INV_2026", "VER_2024", "INV_2023"])
+
+    def test_verao_2025_antes_de_inverno_2025(self):
+        r = _consulta([("INV_2025", "1-0", "Maria Silva", 1),
+                       ("VER_2025", "2-0", "Maria Silva", 1)], "maria silva")
+        self.assertEqual([c.edicao for c in r.candidatos], ["VER_2025", "INV_2025"])
+
+    def test_nome_parecido_de_2026_antes_de_identico_de_2023(self):
+        r = _consulta([("INV_2023", "1-0", "Maria Silva", 1),
+                       ("INV_2026", "2-0", "Maria Silvia", 1)], "maria silva")
+        self.assertEqual([(c.edicao, c.nome) for c in r.candidatos],
+                         [("INV_2026", "Maria Silvia"), ("INV_2023", "Maria Silva")])
+
+    def test_identico_antes_de_parecido_na_mesma_edicao(self):
+        r = _consulta([("INV_2026", "1-0", "Maria Silvia", 1),
+                       ("INV_2026", "2-0", "Maria Silva", 1)], "maria silva")
+        self.assertEqual([c.nome for c in r.candidatos], ["Maria Silva", "Maria Silvia"])
+
+    def test_proximidade_decide_o_limite_antes_da_edicao(self):
+        sufixo = [chr(65 + n // 26) + chr(65 + n % 26) for n in range(30)]
+        regs = [("INV_2026", f"{n}-0", f"Maria Silva Santos Oliveira {x}", 1)
+                for n, x in enumerate(sufixo)]
+        regs.append(("INV_2023", "99-0", "Maria Silva", 1))
+        r = _consulta(regs, "maria silva")
+        self.assertIn(("INV_2023", "Maria Silva"), [(c.edicao, c.nome) for c in r.candidatos])
 
 
 CACHE = Path(__file__).resolve().parent.parent / "dados" / "cache"

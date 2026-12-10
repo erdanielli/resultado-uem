@@ -80,14 +80,22 @@ def _cmd_extrair(args) -> int:
     return codigo
 
 
+def _mensagem_subida(host: str, porta: int) -> str:
+    if host == "0.0.0.0":
+        return f"Consulta na porta {porta} em todas as interfaces (rede local; Ctrl+C encerra)"
+    if host == "localhost" or host == "::1" or host.startswith("127."):
+        return f"Consulta em http://{host}:{porta}/  (somente nesta máquina; Ctrl+C encerra)"
+    return f"Consulta em http://{host}:{porta}/  (rede local; Ctrl+C encerra)"
+
+
 def _cmd_servir(args) -> int:
     from .servidor import criar_servidor
 
     if not config.CAMINHO_BANCO.exists():
         print("aviso: banco não encontrado; a página avisará que nenhuma edição foi carregada",
               file=sys.stderr)
-    srv = criar_servidor(config.CAMINHO_BANCO, args.porta)
-    print(f"Consulta em http://127.0.0.1:{args.porta}/  (somente nesta máquina; Ctrl+C encerra)")
+    srv = criar_servidor(config.CAMINHO_BANCO, args.porta, args.host)
+    print(_mensagem_subida(args.host, args.porta))
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
@@ -109,8 +117,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--edicao", default=None, help="uma só edição, p. ex. VER_2024 (padrão: todas)")
     p.set_defaults(func=_cmd_extrair)
 
-    p = sub.add_parser("servir", help="sobe a página de consulta (somente local)")
+    p = sub.add_parser("servir", help="sobe a página de consulta (padrão: somente local)")
     p.add_argument("--porta", type=int, default=8000)
+    p.add_argument("--host", default="127.0.0.1",
+                   help="endereço de escuta (padrão 127.0.0.1; use o IP da rede local para o iPhone)")
     p.set_defaults(func=_cmd_servir)
 
     args = parser.parse_args(argv)

@@ -39,17 +39,9 @@ class RespostaBusca:
 class Indice:
     """Nomes distintos em memória; nenhum índice persistente a manter."""
 
-    def __init__(self, entradas: list[str | tuple[str, str]]) -> None:
-        """Cada entrada é um nome normalizado, ou ``(nome normalizado, edição)``."""
-        em: dict[str, set[str]] = {}
-        for e in entradas:
-            nome, edicao = (e, None) if isinstance(e, str) else e
-            conjunto = em.setdefault(nome, set())
-            if edicao is not None:
-                conjunto.add(edicao)
-        self.nomes = sorted(em)
-        self.edicoes_do_nome = [em[n] for n in self.nomes]
-        self.edicoes = set().union(*em.values()) if em else set()
+    def __init__(self, entradas: list[str]) -> None:
+        """Cada entrada é um nome normalizado."""
+        self.nomes = sorted(set(entradas))
         vocab: dict[str, int] = {}
         self.tokens_do_nome: list[tuple[int, ...]] = []
         for nome in self.nomes:
@@ -61,10 +53,9 @@ class Indice:
     @classmethod
     def do_banco(cls, conn: sqlite3.Connection) -> "Indice":
         rows = conn.execute(
-            "SELECT DISTINCT r.nome_norm, e.codigo FROM resultado r"
-            " JOIN curso c ON c.id = r.curso_id JOIN edicao e ON e.id = c.edicao_id"
+            "SELECT DISTINCT nome_norm FROM resultado"
         )
-        return cls([(r[0], r[1]) for r in rows])
+        return cls([r[0] for r in rows])
 
     def buscar(
         self,
@@ -72,11 +63,7 @@ class Indice:
         limite: int = LIMITE_RESULTADOS,
         limiar_nota: float = LIMIAR_NOTA,
         limiar_token: float = LIMIAR_TOKEN,
-        edicao: str | None = None,
     ) -> RespostaBusca:
-        """``edicao`` restringe a busca a uma edição, antes da pontuação e do limite."""
-        if edicao and edicao not in self.edicoes:
-            return RespostaBusca(motivo=f"A edição {edicao} não está disponível.")
         q = normalizar(consulta)
         uteis = sum(ch.isalnum() for ch in q)
         if not uteis:
@@ -104,8 +91,6 @@ class Indice:
 
         acertos: list[Acerto] = []
         for i, toks in enumerate(self.tokens_do_nome):
-            if edicao and edicao not in self.edicoes_do_nome[i]:
-                continue
             melhores = []
             for tabela in sim:
                 m = max((tabela.get(t, 0.0) for t in toks), default=0.0)
@@ -163,13 +148,8 @@ class Candidato:
     opcoes: list[Opcao]
 
 
-def expandir(
-    conn: sqlite3.Connection, acertos: list[Acerto], edicao: str | None = None
-) -> list[Candidato]:
-    """Candidatos (agrupados por edição e inscrição, nunca por nome) de cada acerto.
-
-    Os de um mesmo acerto saem da edição mais recente para a mais antiga.
-    """
+def expandir(conn: sqlite3.Connection, acertos: list[Acerto]) -> list[Candidato]:
+    """Candidatos (agrupados por edição e inscrição, nunca por nome) de cada acerto."""
     saida: list[Candidato] = []
     for acerto in acertos:
         rows = conn.execute(
@@ -179,9 +159,9 @@ def expandir(
                       r.opcao, r.cota, r.cota_origem
                FROM resultado r JOIN curso c ON c.id = r.curso_id
                     JOIN edicao e ON e.id = c.edicao_id
-               WHERE r.nome_norm = ? AND (? IS NULL OR e.codigo = ?)
+               WHERE r.nome_norm = ?
                ORDER BY r.inscricao, r.opcao, c.codigo""",
-            (acerto.nome_norm, edicao or None, edicao or None),
+            (acerto.nome_norm,),
         ).fetchall()
         grupos: dict[tuple[str, str], Candidato] = {}
         for r in rows:
@@ -199,10 +179,7 @@ def expandir(
                     r["opcao"], r["cota"], r["cota_origem"],
                 )
             )
-        saida.extend(sorted(
-            grupos.values(),
-            key=lambda c: (tuple(-x for x in ordem_da_edicao(c.edicao)), c.inscricao),
-        ))
+        saida.extend(grupos.values())
     return saida
 
 
@@ -212,10 +189,12 @@ class RespostaConsulta:
     motivo: str | None = None
 
 
-def consultar(
-    conn: sqlite3.Connection, indice: Indice, consulta: str, edicao: str | None = None
-) -> RespostaConsulta:
-    resp = indice.buscar(consulta, edicao=edicao)
+def consultar(conn: sqlite3.Connection, indice: Indice, consulta: str) -> RespostaConsulta:
+    """A proximidade escolhe quem entra no limite; a edição mais recente vem primeiro."""
+    resp = indice.buscar(consulta)
     if resp.motivo:
         return RespostaConsulta([], resp.motivo)
-    return RespostaConsulta(expandir(conn, resp.acertos, edicao))
+    candidatos = expandir(conn, resp.acertos)
+    candidatos.sort(key=lambda c: (
+        tuple(-x for x in ordem_da_edicao(c.edicao)), -c.nota, c.nome, c.inscricao))
+    return RespostaConsulta(candidatos)

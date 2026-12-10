@@ -9,11 +9,16 @@ from urllib.parse import parse_qs, urlparse
 
 from .apresentacao import candidato_para_dict
 from .busca import Indice, consultar
-from .config import ordem_da_edicao
+from .config import edicao_por_id, ordem_da_edicao
 from .db import conectar
 
 HOST_LOCAL = "127.0.0.1"
 PAGINA = Path(__file__).with_name("pagina.html")
+# arquivos estáticos por lista fixa: o caminho da URL nunca monta um caminho de arquivo
+ESTATICOS = {
+    "/icone.png": (Path(__file__).with_name("icone.png"), "image/png"),
+    "/manifest.json": (Path(__file__).with_name("manifest.json"), "application/manifest+json"),
+}
 
 
 class Estado:
@@ -29,7 +34,8 @@ class Estado:
         # da mais recente para a mais antiga, como no seletor da página
         linhas.sort(key=lambda r: ordem_da_edicao(r["codigo"]), reverse=True)
         self.edicoes = [
-            {"codigo": r["codigo"], "titulo": r["titulo"], "candidatos": r["n"]}
+            {"codigo": r["codigo"], "titulo": r["titulo"],
+             "rotulo": edicao_por_id(r["codigo"]).rotulo, "candidatos": r["n"]}
             for r in linhas if r["n"]
         ]
 
@@ -42,10 +48,10 @@ class Estado:
             }
         return {"carregada": True, "edicoes": self.edicoes}
 
-    def buscar(self, consulta: str, edicao: str | None = None) -> dict:
+    def buscar(self, consulta: str) -> dict:
         if not self.edicoes:
             return {"candidatos": [], "motivo": self.status()["mensagem"]}
-        resp = consultar(self.conn, self.indice, consulta, edicao or None)
+        resp = consultar(self.conn, self.indice, consulta)
         return {
             "candidatos": [candidato_para_dict(c) for c in resp.candidatos],
             "motivo": resp.motivo,
@@ -70,13 +76,15 @@ def _handler(estado: Estado):
             url = urlparse(self.path)
             if url.path == "/":
                 self._enviar(200, "text/html; charset=utf-8", PAGINA.read_bytes())
+            elif url.path in ESTATICOS:
+                arquivo, tipo = ESTATICOS[url.path]
+                self._enviar(200, tipo, arquivo.read_bytes())
             elif url.path == "/api/status":
                 self._json(estado.status())
             elif url.path == "/api/busca":
                 params = parse_qs(url.query)
                 q = params.get("q", [""])[0]
-                edicao = params.get("edicao", [""])[0]
-                self._json(estado.buscar(q, edicao))
+                self._json(estado.buscar(q))
             else:
                 self._json({"erro": "não encontrado"}, 404)
 

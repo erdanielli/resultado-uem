@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from resultado_uem.busca import Indice, consultar
-from resultado_uem.config import edicao_por_id
+from resultado_uem.config import edicao_por_id, ordem_da_edicao
 from resultado_uem.db import conectar
 from resultado_uem.extracao import extrair_edicao
 
@@ -96,12 +96,11 @@ class ContagensPorEdicaoTest(unittest.TestCase):
             indice.buscar(q)
             self.assertLess(time.perf_counter() - t, 0.3, q)
 
-    def test_filtro_de_edicao_sobre_dados_reais(self):
+    def test_ordem_por_edicao_sobre_dados_reais(self):
         if len(self.carregadas) != len(ESPERADO):
             self.skipTest("nem todas as edições estão coletadas")
         indice = Indice.do_banco(self.conn)
         todas = consultar(self.conn, indice, "maria silva")
         self.assertGreater(len({c.edicao for c in todas.candidatos}), 1)
-        so = consultar(self.conn, indice, "maria silva", edicao="VER_2024")
-        self.assertTrue(so.candidatos)
-        self.assertEqual({c.edicao for c in so.candidatos}, {"VER_2024"})
+        ordens = [ordem_da_edicao(c.edicao) for c in todas.candidatos]
+        self.assertEqual(ordens, sorted(ordens, reverse=True))

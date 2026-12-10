@@ -3,6 +3,7 @@ import io
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from resultado_uem import cli
 from resultado_uem.config import CATALOGO, Edicao
@@ -66,3 +67,45 @@ class ExtracaoCatalogoTest(unittest.TestCase):
             n = conn.execute("SELECT count(*) FROM edicao WHERE codigo='VER_2023'").fetchone()[0]
             self.assertEqual(n, 1)  # dados anteriores intactos
             conn.close()
+
+
+class ServirHostTest(unittest.TestCase):
+    def _servir(self, *args):
+        chamadas = []
+
+        class Falso:
+            def serve_forever(self):
+                raise KeyboardInterrupt
+
+            def server_close(self):
+                pass
+
+        def criar(banco, porta, host="127.0.0.1"):
+            chamadas.append((porta, host))
+            return Falso()
+
+        saida = io.StringIO()
+        with mock.patch("resultado_uem.servidor.criar_servidor", criar), \
+                mock.patch("resultado_uem.cli.checar_ambiente"), \
+                contextlib.redirect_stdout(saida), contextlib.redirect_stderr(io.StringIO()):
+            cli.main(["servir", *args])
+        return chamadas[0], saida.getvalue()
+
+    def test_padrao_loopback(self):
+        (porta, host), msg = self._servir()
+        self.assertEqual((porta, host), (8000, "127.0.0.1"))
+        self.assertIn("http://127.0.0.1:8000/", msg)
+        self.assertIn("somente nesta máquina", msg)
+
+    def test_ip_especifico(self):
+        (_, host), msg = self._servir("--host", "192.168.1.250")
+        self.assertEqual(host, "192.168.1.250")
+        self.assertIn("http://192.168.1.250:8000/", msg)
+        self.assertIn("rede local", msg)
+        self.assertNotIn("somente nesta máquina", msg)
+
+    def test_todas_as_interfaces(self):
+        (_, host), msg = self._servir("--host", "0.0.0.0", "--porta", "9000")
+        self.assertEqual(host, "0.0.0.0")
+        self.assertIn("porta 9000", msg)
+        self.assertIn("todas as interfaces", msg)

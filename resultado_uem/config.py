@@ -31,6 +31,11 @@ class Edicao:
         return f"{nome} {self.ano}"
 
     @property
+    def rotulo(self) -> str:
+        """Forma curta da página: ``01/AAAA`` (Inverno) ou ``02/AAAA`` (Verão)."""
+        return f"{'01' if self.tipo == 'INV' else '02'}/{self.ano}"
+
+    @property
     def url_listao(self) -> str:
         return f"{URL_BASE}/{self.id}/listao.html"
 

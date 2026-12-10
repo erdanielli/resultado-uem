@@ -3,6 +3,13 @@ import unittest
 from resultado_uem.config import CATALOGO, edicao_por_id, ordem_da_edicao
 
 
+class RotuloTest(unittest.TestCase):
+    def test_rotulo(self):
+        self.assertEqual(edicao_por_id("INV_2026").rotulo, "01/2026")
+        self.assertEqual(edicao_por_id("VER_2025").rotulo, "02/2025")
+        self.assertEqual(edicao_por_id("INV_2026").titulo, "Inverno 2026")
+
+
 class CatalogoTest(unittest.TestCase):
     def test_ordem_do_mais_recente_ao_mais_antigo(self):
         ids = [e.id for e in sorted(CATALOGO, key=lambda e: e.ordem, reverse=True)]

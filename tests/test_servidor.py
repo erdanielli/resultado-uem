@@ -8,7 +8,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from resultado_uem.apresentacao import situacao_texto
+from resultado_uem.apresentacao import COTA_ROTULO, candidato_para_dict, situacao_texto
 from resultado_uem.busca import Opcao
 from resultado_uem.config import INVERNO_2026, Edicao
 from resultado_uem.db import conectar
@@ -47,6 +47,24 @@ class SituacaoTextoTest(unittest.TestCase):
         self.assertIn("vaga não preenchida da concorrência universal", t)
         self.assertNotIn("remanejada", t)
         self.assertNotIn("cota universal", t)
+
+
+class RotulosOpcaoTest(unittest.TestCase):
+    def test_cinco_rotulos_de_cota(self):
+        self.assertEqual(COTA_ROTULO, {"universal": "Universal", "social": "Social",
+                                       "social-negros": "Social·Negros", "negros": "Negros",
+                                       "pcd": "PcD"})
+
+    def test_origem_por_cota_e_pela_universal(self):
+        from resultado_uem.busca import Candidato
+        c = Candidato("INV_2026", "1-0", "X", 100.0, [
+            op(cota="pcd", cota_origem="social"), op(cota="social", cota_origem="universal"),
+            op()])
+        d = candidato_para_dict(c)
+        self.assertEqual(d["edicao_rotulo"], "01/2026")
+        self.assertEqual([(o["cota_rotulo"], o["origem_rotulo"]) for o in d["opcoes"]],
+                         [("PcD", "Social"), ("Social", "Universal"), ("Universal", None)])
+        self.assertIn("situacao", d["opcoes"][0])
 
 
 def subir(banco):
@@ -101,25 +119,32 @@ class ServidorRealTest(unittest.TestCase):
     def test_status_inicial(self):
         st = json.loads(get(self.srv, "/api/status"))
         self.assertEqual(st, {"carregada": True, "edicoes": [
-            {"codigo": "INV_2026", "titulo": "Inverno 2026", "candidatos": 10570},
-            {"codigo": "VER_2024", "titulo": "Verão 2024", "candidatos": 7061},
+            {"codigo": "INV_2026", "titulo": "Inverno 2026", "rotulo": "01/2026",
+             "candidatos": 10570},
+            {"codigo": "VER_2024", "titulo": "Verão 2024", "rotulo": "02/2024",
+             "candidatos": 7061},
         ]})
         self.assertIn(b"<input", get(self.srv, "/"))
 
-    def test_busca_com_e_sem_filtro_de_edicao(self):
+    def test_busca_em_todas_as_edicoes_mais_recente_primeiro(self):
         todas = self.busca("maria silva")
         self.assertEqual({c["edicao"] for c in todas["candidatos"]}, {"INV_2026", "VER_2024"})
         titulos = {c["edicao"]: c["edicao_titulo"] for c in todas["candidatos"]}
         self.assertEqual(titulos, {"INV_2026": "Inverno 2026", "VER_2024": "Verão 2024"})
-        so = self.busca("maria silva", "VER_2024")
-        self.assertTrue(so["candidatos"])
-        self.assertEqual({c["edicao"] for c in so["candidatos"]}, {"VER_2024"})
-        self.assertEqual(self.busca("maria silva", "")["candidatos"], todas["candidatos"])
+        rotulos = {c["edicao"]: c["edicao_rotulo"] for c in todas["candidatos"]}
+        self.assertEqual(rotulos, {"INV_2026": "01/2026", "VER_2024": "02/2024"})
+        ordem = [c["edicao"] for c in todas["candidatos"]]
+        self.assertEqual(ordem, sorted(ordem, key=lambda e: e != "INV_2026"))
 
-    def test_edicao_nao_carregada(self):
-        r = self.busca("maria silva", "INV_2023")
-        self.assertEqual(r["candidatos"], [])
-        self.assertIn("INV_2023", r["motivo"])
+    def test_parametro_edicao_e_ignorado(self):
+        todas = self.busca("maria silva")
+        self.assertEqual(self.busca("maria silva", "VER_2024")["candidatos"], todas["candidatos"])
+        self.assertEqual(self.busca("maria silva", "INV_2023")["candidatos"], todas["candidatos"])
+
+    def test_opcoes_trazem_rotulos(self):
+        o = self.busca("maria silva")["candidatos"][0]["opcoes"][0]
+        self.assertIn(o["cota_rotulo"], {"Universal", "Social", "Social·Negros", "Negros", "PcD"})
+        self.assertIn("origem_rotulo", o)
 
     def test_tres_blocos_para_homonimos(self):
         r = self.busca("PEDRO HENRIQUE DE SOUZA")
@@ -141,6 +166,29 @@ class ServidorRealTest(unittest.TestCase):
     def test_sem_resultado_e_consulta_curta(self):
         self.assertEqual(self.busca("qwxzv kjhgf")["candidatos"], [])
         self.assertTrue(self.busca("ab")["motivo"])
+
+    def test_pagina_para_iphone(self):
+        html = get(self.srv, "/").decode()
+        for trecho in ("viewport-fit=cover", 'autocorrect="off"', 'autocapitalize="off"',
+                       'spellcheck="false"', 'enterkeyhint="search"', 'inputmode="search"',
+                       "env(safe-area-inset-top)", "font-size: 17px", "blur()",
+                       'rel="apple-touch-icon"', 'rel="manifest"',
+                       'name="apple-mobile-web-app-title" content="UEM"'):
+            self.assertIn(trecho, html)
+        self.assertNotIn("<select", html)
+        self.assertNotIn("https://", html.replace("https://lucide.dev", ""))
+
+    def test_estaticos(self):
+        base = f"http://127.0.0.1:{self.srv.server_port}"
+        for caminho, tipo in (("/icone.png", "image/png"),
+                              ("/manifest.json", "application/manifest+json")):
+            with urllib.request.urlopen(base + caminho, timeout=10) as r:
+                self.assertEqual(r.headers["Content-Type"], tipo)
+                self.assertTrue(r.read())
+        for caminho in ("/../db.py", "/pagina.html", "/%2e%2e/db.py"):
+            with self.assertRaises(urllib.error.HTTPError) as cm:
+                urllib.request.urlopen(base + caminho, timeout=10)
+            self.assertEqual(cm.exception.code, 404)
 
     def test_somente_loopback(self):
         self.assertEqual(self.srv.server_address[0], "127.0.0.1")

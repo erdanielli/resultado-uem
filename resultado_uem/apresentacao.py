@@ -14,6 +14,15 @@ COTA_TEXTO = {
     "pcd": "cota para pessoa com deficiência (PcD)",
 }
 
+# rótulos curtos, para o selo e o chip de origem da página
+COTA_ROTULO = {
+    "universal": "Universal",
+    "social": "Social",
+    "social-negros": "Social·Negros",
+    "negros": "Negros",
+    "pcd": "PcD",
+}
+
 
 def situacao_texto(o: Opcao) -> str:
     cota = COTA_TEXTO.get(o.cota, o.cota)
@@ -32,6 +41,7 @@ def candidato_para_dict(c: Candidato) -> dict:
     return {
         "edicao": c.edicao,
         "edicao_titulo": edicao_por_id(c.edicao).titulo,
+        "edicao_rotulo": edicao_por_id(c.edicao).rotulo,
         "inscricao": c.inscricao,
         "nome": c.nome,
         "opcoes": [
@@ -48,6 +58,9 @@ def candidato_para_dict(c: Candidato) -> dict:
                 "clas": o.clas,
                 "resultado": o.resultado,
                 "situacao": situacao_texto(o),
+                "cota_rotulo": COTA_ROTULO.get(o.cota, o.cota),
+                "origem_rotulo": COTA_ROTULO.get(o.cota_origem, o.cota_origem)
+                if o.cota_origem else None,
             }
             for o in c.opcoes
         ],
