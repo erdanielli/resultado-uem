@@ -1,4 +1,4 @@
-"""Preparação do boot hospedado: coleta as edições faltantes e reextrai o banco por versão."""
+"""Preparação da subida do contêiner: coleta as edições faltantes e reextrai o banco por versão."""
 from __future__ import annotations
 
 import hashlib
@@ -64,10 +64,10 @@ def preparar(dir_dados: Path | None = None, catalogo=None, fetch=None,
     marcador = dir_dados / "resultado.versao"
 
     dir_dados.mkdir(parents=True, exist_ok=True)
-    novo.unlink(missing_ok=True)  # sobra de um boot interrompido
+    novo.unlink(missing_ok=True)  # sobra de uma subida interrompida
 
     if not dir_cache.is_dir() or not any(p.is_dir() for p in dir_cache.iterdir()):
-        _aviso("volume sem seed: cache sem nenhuma edição; nada foi coletado")
+        _aviso("cache sem nenhuma edição; nada foi coletado")
         return 0
 
     _coletar_faltantes(catalogo, dir_cache, fetch)

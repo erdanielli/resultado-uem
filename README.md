@@ -1,6 +1,6 @@
 # resultado-uem
 
-Busca local de candidatos nos resultados do vestibular da UEM (Inverno 2023 a 2026, Verão 2023 a 2025) e do PAS (2023 a 2025).
+Busca local de candidatos nos resultados do vestibular da UEM (Inverno e Verão, 2023 a 2026) e do PAS (2023 a 2026).
 
 ## Requisitos
 
@@ -10,16 +10,26 @@ Busca local de candidatos nos resultados do vestibular da UEM (Inverno 2023 a 20
 
 ## Coleta
 
-Baixa as listas de curso das dez edições (INV/VER 2023 a 2025, INV 2026 e PAS 2023 a
-2025) para `dados/cache/<edição>/` (idempotente; reexecutar só baixa o que falta). Se o
+Baixa as listas de curso das doze edições (INV/VER 2023 a 2026 e PAS 2023 a
+2026) para `dados/cache/<edição>/` (idempotente; reexecutar só baixa o que falta). Se o
 índice de uma edição falha, as demais seguem e o comando termina com erro. Uma edição
 do PAS vai para as subpastas `etapa1/`, `etapa2/` (um PDF cada) e `etapa3/` (uma lista
-por curso, descoberta no listão da Etapa 3):
+por curso, descoberta no listão da Etapa 3). Os PDFs das Etapas 1 e 2 são procurados no
+índice da edição e, como no PAS 2026, na página própria de cada etapa:
 
 ```
 python3 -m resultado_uem coletar
 python3 -m resultado_uem coletar --edicao VER_2024    # só uma edição
 python3 -m resultado_uem coletar --edicao PAS_2025    # só uma edição do PAS
+```
+
+O que já está no cache não é baixado de novo. Se a UEM corrigir um PDF, apague o arquivo
+(ou a pasta da edição) e refaça a coleta e a extração:
+
+```
+rm -r dados/cache/VER_2026
+python3 -m resultado_uem coletar --edicao VER_2026
+python3 -m resultado_uem extrair --edicao VER_2026
 ```
 
 ## Extração
@@ -42,6 +52,11 @@ No PAS, as três etapas de uma edição formam uma só transação, e a aritmét
 dessas etapas já gravadas; por isso a extração padrão percorre o catálogo em ordem
 cronológica. Qualquer divergência interrompe a edição. Listas sem cabeçalho nem
 candidato (como a `LG3051501.pdf` do PAS 2023) são relatadas e ignoradas.
+
+Uma linha repetida na lista de um curso, igual à anterior em tudo menos na
+classificação, é ignorada e relatada (vale a primeira; o comando não termina com erro).
+Ocorre uma vez, na `LG065601.pdf` do Verão 2026. Qualquer outra repetição de inscrição
+interrompe a edição, com arquivo, página e inscrição.
 
 O esquema do banco mudou (versão 2): na primeira execução depois da atualização o banco
 existente é recriado vazio. Rode `extrair` de novo, sem rede, para reconstruí-lo a
@@ -104,52 +119,58 @@ cd resultado_uem && magick icone.svg -resize 180x180 icone.png
 python3 -m unittest discover -s tests -t .
 ```
 
-## Hospedagem no Fly.io
+## Contêiner
 
-A consulta roda num contêiner (`Dockerfile`) com os dados num volume Fly montado em
-`/dados` (`RESULTADO_UEM_DADOS`). A imagem não traz PDFs nem banco.
-
-**Atenção: a página hospedada é pública, sem autenticação.** No contêiner o servidor
-sobe com `--host 0.0.0.0` de forma intencional (o padrão local continua `127.0.0.1`).
-Ela pede `noindex` aos buscadores (`/robots.txt` e `X-Robots-Tag`), o que não é
-proteção de acesso. Os nomes buscados não vão para o log.
-
-### Primeira vez
+A consulta também roda num contêiner Docker, na própria máquina. A imagem traz o código e
+o `pdftotext`, mas nenhum PDF nem banco: os dados são os da pasta `dados/`.
 
 ```
-fly apps create resultado-uem
-fly volumes create dados --region gru --size 1
-fly deploy --ha=false                     # sobe vazio: "nenhuma edição foi carregada"
+docker build -t resultado-uem:local .
+mkdir -p dados
+docker run --rm --name resultado-uem --user "$(id -u):$(id -g)" \
+  -p 127.0.0.1:8080:8080 -v "$PWD/dados:/dados" resultado-uem:local
 ```
 
-### Seed do cache (uma vez)
+Abra <http://127.0.0.1:8080/>. Para parar, `docker stop resultado-uem` em outro terminal.
+
+- `-p 127.0.0.1:8080:8080` deixa a página só nesta máquina. **Não use `-p 8080:8080`**,
+  que a abre para toda a rede.
+- `--user` faz o banco e os PDFs novos ficarem com o seu usuário, e não com o root.
+- Em sistemas com SELinux aplicado aos contêineres, como o Podman no Fedora, a pasta
+  montada pode ser negada; use `-v "$PWD/dados:/dados:z"`.
+- **O contêiner e o uso direto compartilham `dados/`** e o mesmo banco: não rode
+  `extrair` fora do contêiner enquanto ele estiver no ar.
+
+### Uso pelo iPhone
+
+Troque `127.0.0.1` pelo IP da máquina na rede local e abra
+`http://192.168.1.250:8080/` no Safari:
 
 ```
-tar czf cache.tgz -C dados cache
-fly ssh sftp put cache.tgz /dados/cache.tgz
-fly ssh console -C "tar xzf /dados/cache.tgz -C /dados"
-fly ssh console -C "rm /dados/cache.tgz"
-fly machine restart <id da máquina>    # id em "fly machine list"
+docker run --rm --name resultado-uem --user "$(id -u):$(id -g)" \
+  -p 192.168.1.250:8080:8080 -v "$PWD/dados:/dados" resultado-uem:local
 ```
 
-No boot, `preparar` extrai o banco do cache (1 a 2 min) e a página passa a responder.
+Valem os avisos da seção [Consulta](#consulta) sobre expor a página na rede.
 
-### Boot, edição nova e rollback
+### Subida e edição nova
 
-- Durante a reextração o health check do Fly pode acusar falha (o servidor só sobe depois do
-  `preparar`; o `grace_period` vale no máximo 1 minuto). É esperado.
-- A cada boot, `python -m resultado_uem preparar` coleta só as edições do catálogo sem
-  pasta no cache e reextrai o banco apenas se o código de extração (ou o `pdftotext`)
-  mudou. Se a extração falha, o banco anterior continua e o erro vai para `fly logs`.
-- Edição nova: inclua-a em `config.CATALOGO` e dê push na `main`. Se a coleta ficar
-  parcial: `fly ssh console -C "python -m resultado_uem coletar --edicao X"` e
-  `fly machine restart`.
-- Rollback: `fly releases` e `fly deploy --image <imagem anterior>`. Desligar o site:
-  `fly scale count 0`.
+Ao subir, `python -m resultado_uem preparar` coleta só as edições do catálogo que ainda
+não têm pasta no cache e reextrai o banco apenas se o código de extração (ou o
+`pdftotext`) mudou. A página responde depois disso. Se a extração falha, o banco anterior
+continua e o erro aparece na saída do contêiner.
 
-### Deploy contínuo
+Com `dados/` vazia nada é coletado. Faça a primeira coleta antes:
 
-Push na `main` roda os testes e, se passarem, faz `flyctl deploy --remote-only`
-(`.github/workflows/deploy.yml`; secret `FLY_API_TOKEN`, gerado com
-`fly tokens create deploy`). Outras branches não publicam. O resultado aparece na aba
-Actions do GitHub e em `fly logs`.
+```
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/dados:/dados" resultado-uem:local \
+  python -m resultado_uem coletar
+```
+
+Para uma edição nova, inclua-a em `config.CATALOGO`, reconstrua a imagem e suba de novo.
+Se a coleta ficar incompleta, repita-a e extraia a edição, com o contêiner parado:
+
+```
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/dados:/dados" resultado-uem:local \
+  sh -c "python -m resultado_uem coletar --edicao VER_2026 && python -m resultado_uem extrair --edicao VER_2026"
+```

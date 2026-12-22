@@ -5,7 +5,7 @@ import json
 import re
 import sqlite3
 import subprocess
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from .config import Edicao
@@ -171,16 +171,39 @@ def interpretar_candidato(linha: str) -> Candidato:
 # -------------------------------------------------------------- arquivo
 
 
+@dataclass(frozen=True)
+class Repetida:
+    """Linha ignorada por repetir outra da mesma lista em tudo menos na classificação."""
+    arquivo: str
+    inscricao: str
+    clas_mantida: int
+    clas_ignorada: int
+
+
+def acrescentar_candidato(
+    novo: Candidato, vistos: dict[str, Candidato], repetidas: list[Repetida], arquivo: str
+) -> None:
+    """Acrescenta a linha a ``vistos`` ou, se só a classificação difere, a ``repetidas``."""
+    anterior = vistos.setdefault(novo.inscricao, novo)
+    if anterior is novo:
+        return
+    if replace(novo, clas=anterior.clas) != anterior:
+        raise ExtracaoErro(f"inscrição {novo.inscricao} repetida com dados diferentes")
+    repetidas.append(Repetida(arquivo, novo.inscricao, anterior.clas, novo.clas))
+
+
 @dataclass
 class ListaCurso:
     curso: Curso
     candidatos: list[Candidato]
+    repetidas: list[Repetida] = field(default_factory=list)
 
 
 def interpretar_texto(texto: str, arquivo: str) -> ListaCurso:
     """Interpreta o texto (``pdftotext -layout``) de um PDF de curso."""
     curso: Curso | None = None
-    candidatos: list[Candidato] = []
+    vistos: dict[str, Candidato] = {}  # por inscrição, na ordem da lista
+    repetidas: list[Repetida] = []
     for pagina, conteudo in enumerate(texto.split("\f"), start=1):
         for linha in conteudo.splitlines():
             ctx = f"{arquivo}, página {pagina}"
@@ -199,12 +222,13 @@ def interpretar_texto(texto: str, arquivo: str) -> ListaCurso:
                 elif eh_linha_de_candidato(linha):
                     if curso is None:
                         raise ExtracaoErro("candidato antes do cabeçalho do curso")
-                    candidatos.append(interpretar_candidato(linha))
+                    acrescentar_candidato(
+                        interpretar_candidato(linha), vistos, repetidas, arquivo)
             except ExtracaoErro as exc:
                 raise ExtracaoErro(f"{ctx}: {exc}") from None
     if curso is None:
         raise ExtracaoErro(f"{arquivo}: nenhum cabeçalho de curso encontrado")
-    return ListaCurso(curso, candidatos)
+    return ListaCurso(curso, list(vistos.values()), repetidas)
 
 
 def texto_do_pdf(caminho: Path) -> str:
@@ -226,6 +250,7 @@ class RelatorioExtracao:
     edicao: str
     cursos: int
     resultados: int
+    repetidas: list[Repetida] = field(default_factory=list)
 
 
 def extrair_edicao(
@@ -274,4 +299,5 @@ def extrair_edicao(
                 ],
             )
             total += len(lista.candidatos)
-    return RelatorioExtracao(edicao.id, len(listas), total)
+    repetidas = [r for lista in listas for r in lista.repetidas]
+    return RelatorioExtracao(edicao.id, len(listas), total, repetidas)

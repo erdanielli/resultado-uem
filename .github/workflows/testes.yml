@@ -1,12 +1,8 @@
-name: deploy
+name: testes
 
 on:
   push:
     branches: [main]
-
-concurrency:
-  group: deploy-fly
-  cancel-in-progress: false
 
 jobs:
   testes:
@@ -19,13 +15,3 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - run: pip install -r requirements.txt
       - run: python -m unittest discover -s tests -t .
-
-  deploy:
-    needs: testes
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: superfly/flyctl-actions/setup-flyctl@master
-      - run: flyctl deploy --remote-only
-        env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}

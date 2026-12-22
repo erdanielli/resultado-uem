@@ -137,6 +137,29 @@ class TextoTest(unittest.TestCase):
         self.assertIn("página 2", str(ctx.exception))
 
 
+class LinhaRepetidaTest(unittest.TestCase):
+    def _texto(self, segunda):
+        return TEXTO + "\f\n" + segunda + "\n"
+
+    def test_so_a_classificacao_difere(self):
+        lista = interpretar_texto(self._texto(LINHA.replace("371", "372")), "LG1.pdf")
+        self.assertEqual([(c.inscricao, c.clas) for c in lista.candidatos],
+                         [("24027-0", 371), ("18917-7", 52)])
+        (r,) = lista.repetidas
+        self.assertEqual((r.arquivo, r.inscricao, r.clas_mantida, r.clas_ignorada),
+                         ("LG1.pdf", "24027-0", 371, 372))
+
+    def test_outra_diferenca_e_erro(self):
+        outra = LINHA.replace("371", "372")
+        for segunda in (outra.replace("185.3", "185.4"),
+                        outra.replace("RIBAS", "RIBEIRO"),
+                        outra.replace("3a. Op.", "2a. Op.")):
+            with self.assertRaises(ExtracaoErro, msg=segunda) as ctx:
+                interpretar_texto(self._texto(segunda), "LG1.pdf")
+            for trecho in ("LG1.pdf", "página 3", "24027-0"):
+                self.assertIn(trecho, str(ctx.exception))
+
+
 @unittest.skipUnless(TEM_CACHE, "cache do Inverno 2026 ausente (rode a coleta)")
 class EdicaoCompletaTest(unittest.TestCase):
     @classmethod

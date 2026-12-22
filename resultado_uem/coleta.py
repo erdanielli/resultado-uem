@@ -46,18 +46,35 @@ def _um(regex: re.Pattern, html: str, edicao: Edicao, url: str, o_que: str) -> s
     achados = sorted(set(regex.findall(html)))
     if len(achados) != 1:
         raise ColetaErro(
-            f"esperado um link para {o_que} no índice da edição {edicao.id} ({url}), "
+            f"esperado um link para {o_que} na edição {edicao.id} ({url}), "
             f"encontrados {len(achados)}"
         )
     return achados[0]
+
+
+def _pdf_da_etapa(
+    edicao: Edicao, etapa: int, regex: re.Pattern, html: str, fetch: Fetcher
+) -> str:
+    """O PDF das Etapas 1 ou 2: no índice da edição ou na página própria da etapa."""
+    url = edicao.url_indice
+    o_que = f"o PDF da Etapa {etapa}"
+    if not regex.findall(html):
+        # o PAS 2026 publica cada uma dessas etapas em `etapaN_index.html`
+        link = re.compile(
+            rf"""href=["']?([^"'\s/<>]*etapa{etapa}_index\.html)["']?(?=[\s>])""", re.IGNORECASE
+        )
+        pagina = _um(link, html, edicao, url, o_que)
+        url = edicao.url_lista(pagina)
+        html = _obter(edicao, url, fetch, f"a página da Etapa {etapa}")
+    return _um(regex, html, edicao, url, o_que)
 
 
 def _descobrir_pas(edicao: Edicao, fetch: Fetcher) -> list[str]:
     """Caminhos relativos ao cache: ``etapa1/…``, ``etapa2/…`` e ``etapa3/…``."""
     url = edicao.url_indice
     html = _obter(edicao, url, fetch, "o índice")
-    etapa1 = _um(_RE_PDF_ETAPA1, html, edicao, url, "o PDF da Etapa 1")
-    etapa2 = _um(_RE_PDF_ETAPA2, html, edicao, url, "o PDF da Etapa 2")
+    etapa1 = _pdf_da_etapa(edicao, 1, _RE_PDF_ETAPA1, html, fetch)
+    etapa2 = _pdf_da_etapa(edicao, 2, _RE_PDF_ETAPA2, html, fetch)
     pagina3 = _um(_RE_ETAPA3_INDEX, html, edicao, url, "a Etapa 3")
     url3 = edicao.url_lista(pagina3)
     listao = _um(_RE_LISTAO, _obter(edicao, url3, fetch, "o índice da Etapa 3"),
@@ -73,7 +90,8 @@ def descobrir_listas(edicao: Edicao, fetch: Fetcher = fetch_http) -> list[str]:
     """Arquivos a coletar, relativos ao cache da edição.
 
     No vestibular são os da página do listão geral. No PAS são os das três etapas,
-    em subpastas, descobertos pelo índice da edição.
+    em subpastas, descobertos pelo índice da edição e pelas
+    páginas que ele liga.
     """
     if edicao.eh_pas:
         return _descobrir_pas(edicao, fetch)

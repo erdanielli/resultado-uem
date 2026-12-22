@@ -58,16 +58,16 @@ class ColetaFaltantesTest(unittest.TestCase):
         chamadas = []
         codigo, err = self.preparar(CATALOGO, fetch_falso(chamadas))
         self.assertEqual((codigo, chamadas), (0, []))
-        self.assertIn("sem seed", err)
+        self.assertIn("sem nenhuma edição", err)
 
     def test_so_a_edicao_sem_pasta(self):
         for e in CATALOGO:
             e.dir_cache(self.dados / "cache").mkdir(parents=True)
-        nova = Edicao("VER", 2026)
+        nova = Edicao("INV", 2027)
         chamadas = []
         self.preparar([*CATALOGO, nova], fetch_falso(chamadas))
         self.assertTrue(chamadas)
-        self.assertTrue(all("/VER_2026/" in u for u in chamadas), chamadas)
+        self.assertTrue(all("/INV_2027/" in u for u in chamadas), chamadas)
 
     def test_falha_de_fetch_vira_aviso(self):
         (self.dados / "cache" / "INV_2023").mkdir(parents=True)

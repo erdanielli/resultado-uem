@@ -67,6 +67,9 @@ def executar_extracao(edicoes, conn, dir_cache=None) -> int:
                   f"{rel.conferencias} notas de etapas anteriores conferidas")
             for nome in rel.listas_vazias:
                 print(f"  lista sem candidatos (ignorada): {nome}")
+        for r in rel.repetidas:  # sem o nome: a saída também vai para o log do contêiner
+            print(f"  linha repetida ignorada: {r.arquivo}, inscrição {r.inscricao} "
+                  f"(mantida a classificação {r.clas_mantida}, ignorada a {r.clas_ignorada})")
     if falhas:
         print(f"edições com falha: {', '.join(falhas)}", file=sys.stderr)
         return 1
@@ -128,7 +131,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--edicao", default=None, help="uma só edição, p. ex. VER_2024 (padrão: todas)")
     p.set_defaults(func=_cmd_extrair)
 
-    p = sub.add_parser("preparar", help="boot hospedado: coleta edições faltantes e reextrai por versão")
+    p = sub.add_parser("preparar", help="subida do contêiner: coleta edições faltantes e reextrai por versão")
     p.set_defaults(func=_cmd_preparar)
 
     p = sub.add_parser("servir", help="sobe a página de consulta (padrão: somente local)")

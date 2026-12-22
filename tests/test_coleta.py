@@ -32,6 +32,10 @@ class DescobertaTest(unittest.TestCase):
     def test_84_listas(self):
         self.assertEqual(len(descobrir_listas(INVERNO_2026, FetcherFalso())), 84)
 
+    def test_94_listas_do_verao_2026(self):
+        f = FetcherFalso(indice=(FIXTURE.parent / "listao_ver_2026.html").read_bytes())
+        self.assertEqual(len(descobrir_listas(Edicao("VER", 2026), f)), 94)
+
     def test_83_listas_sem_aspas_iso(self):
         f = FetcherFalso(indice=FIXTURE_2025.read_bytes())
         self.assertEqual(len(descobrir_listas(Edicao("INV", 2025), f)), 83)
@@ -96,6 +100,10 @@ class FetcherPAS:
             f"/PAS_{ano}/etapa3_index.html": f"pas_{ano}_etapa3_index.html",
             f"/PAS_{ano}/{listao}": f"pas_{ano}_{'etapa3_listao' if ano == 2023 else 'listao'}.html",
         }
+        if ano >= 2026:
+            for n in (1, 2):
+                self.paginas[f"/PAS_{ano}/etapa{n}_index.html"] = f"pas_{ano}_etapa{n}_index.html"
+        self.substitutas = {}
         self.indisponiveis = set(indisponiveis)
         self.chamadas = []
 
@@ -103,6 +111,9 @@ class FetcherPAS:
         self.chamadas.append(url)
         if any(url.endswith(i) for i in self.indisponiveis):
             raise OSError("sem rede")
+        for sufixo, conteudo in self.substitutas.items():
+            if url.endswith(sufixo):
+                return conteudo
         for sufixo, arquivo in self.paginas.items():
             if url.endswith(sufixo):
                 return (FIX / arquivo).read_bytes()
@@ -124,6 +135,43 @@ class DescobertaPASTest(unittest.TestCase):
         arqs = descobrir_listas(Edicao("PAS", 2023), f)
         self.assertEqual(sum(a.startswith("etapa3/") for a in arqs), 78)
         self.assertTrue(any(u.endswith("/PAS_2023/etapa3_listao.html") for u in f.chamadas))
+
+    def test_pas_2026_etapas_em_paginas_proprias(self):
+        arqs = descobrir_listas(Edicao("PAS", 2026), FetcherPAS(2026))
+        self.assertEqual(len(arqs), 1 + 1 + 89)
+        self.assertEqual(arqs[:2], ["etapa1/LG1064000.pdf", "etapa2/LG2064000.pdf"])
+        self.assertTrue(all(a.startswith("etapa3/") for a in arqs[2:]))
+
+    def test_pdfs_no_indice_dispensam_a_pagina_da_etapa(self):
+        for ano, etapa3 in ((2023, 78), (2025, 87)):
+            f = FetcherPAS(ano)
+            arqs = descobrir_listas(Edicao("PAS", ano), f)
+            self.assertEqual(len(arqs), 1 + 1 + etapa3, ano)
+            self.assertEqual([u for u in f.chamadas if "etapa1_" in u or "etapa2_" in u], [], ano)
+
+    def _falha_na_etapa(self, fetch, etapa, endereco):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(ColetaErro) as ctx:
+                coletar(Edicao("PAS", 2026), Path(d), fetch)
+            self.assertEqual(list(Path(d).iterdir()), [])
+        for trecho in ("PAS_2026", f"Etapa {etapa}", endereco):
+            self.assertIn(trecho, str(ctx.exception))
+
+    def test_pagina_da_etapa_indisponivel(self):
+        for n in (1, 2):
+            pagina = f"etapa{n}_index.html"
+            self._falha_na_etapa(FetcherPAS(2026, [pagina]), n, f"/PAS_2026/{pagina}")
+
+    def test_pagina_da_etapa_sem_pdf(self):
+        for n in (1, 2):
+            f = FetcherPAS(2026)
+            f.substitutas[f"etapa{n}_index.html"] = b"<a href=index.html>x</a>"
+            self._falha_na_etapa(f, n, f"/PAS_2026/etapa{n}_index.html")
+
+    def test_indice_sem_pdf_nem_link(self):
+        f = FetcherPAS(2026)
+        f.substitutas["/PAS_2026/"] = b"<a href=etapa3_index.html>3</a>"
+        self._falha_na_etapa(f, 1, "/PAS_2026/)")
 
     def test_listao_ordenado_por_classificacao_nao_e_confundido(self):
         from resultado_uem.coleta import _RE_LISTAO

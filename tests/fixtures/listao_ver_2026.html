@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Resultado do Vestibular de Vestibular de Verão 2026 - UEM">
+    <meta name="author" content="Giancarlo Lucca">
+    <title>Vestibular de Listão Geral (Ordem Alfabética) - Vestibular de Verão 2026 - CVU UEM</title>
+
+    <link rel="icon" type="image/png" href="https://cvu.uem.br/favicon.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'uem-red': '#C41E3A',
+                        'uem-red-dark': '#9B1830',
+                        'uem-blue': '#00002F',
+                        'uem-blue-light': '#2A5A8F',
+                        'uem-gray': '#F5F5F0',
+                        'uem-dark': '#1A1A2E',
+                    },
+                    fontFamily: {
+                        'inter': ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background:
+                radial-gradient(circle at 20% 10%, rgba(196, 30, 58, 0.15) 0%, transparent 45%),
+                radial-gradient(circle at 80% 90%, rgba(42, 90, 143, 0.25) 0%, transparent 45%),
+                linear-gradient(135deg, #00002F 0%, #0a0a3d 50%, #00002F 100%);
+            min-height: 100vh;
+        }
+
+        .list-card {
+            background: linear-gradient(160deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 100%);
+            border: 1px solid rgba(255,255,255,0.12);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        .course-list {
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 0.85rem;
+            overflow: hidden;
+        }
+        .course-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.85rem 1.15rem;
+            color: #1a1a1a;
+            text-decoration: none;
+            transition: background 0.18s ease, transform 0.18s ease;
+            gap: 1rem;
+            font-weight: 500;
+        }
+        .course-row.alt-white  { background: #ffffff; }
+        .course-row.alt-gray   { background: #e7e7e7; }
+        .course-row:hover {
+            background: #C41E3A;
+            color: #ffffff;
+            transform: translateX(4px);
+        }
+        .course-row .course-name {
+            flex: 1;
+            min-width: 0;
+        }
+        .course-row .pdf-icon {
+            flex-shrink: 0;
+            opacity: 0.6;
+            transition: opacity 0.18s ease;
+        }
+        .course-row:hover .pdf-icon { opacity: 1; }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.85); }
+        }
+        .pulse-dot { animation: pulse-dot 1.5s ease-in-out infinite; }
+
+        @keyframes fade-in-up {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in-up { animation: fade-in-up 0.8s ease-out both; }
+        .delay-1 { animation-delay: 0.1s; }
+        .delay-2 { animation-delay: 0.2s; }
+    </style>
+</head>
+
+<body class="text-white">
+
+    <header class="bg-uem-blue/95 backdrop-blur-md shadow-lg sticky top-0 z-50 border-b border-white/5">
+        <nav class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <a href="https://www.vestibular.uem.br/" class="flex-shrink-0">
+                    <img src="https://www.vestibular.uem.br/images/logos/07-uem-cvu-site.png" alt="CVU - Vestibular UEM" class="h-14 md:h-16 hidden md:block">
+                    <img src="https://www.vestibular.uem.br/images/logos/3-mobile-uem-cvu.png" alt="CVU - Vestibular UEM" class="h-12 md:hidden">
+                </a>
+
+                <div class="hidden lg:flex items-center space-x-6">
+                    <a href="https://www.vestibular.uem.br/" class="text-white hover:text-uem-red transition font-medium">Início</a>
+                    <a href="https://www.vestibular.uem.br/chat.html" class="text-white hover:text-uem-red transition font-medium">Secretaria Virtual</a>
+                    <a href="https://www.vestibular.uem.br/faq.html" class="text-white hover:text-uem-red transition font-medium">FAQ</a>
+                    <a href="https://www.vestibular.uem.br/programacao.html" class="text-white hover:text-uem-red transition font-medium">Programação de Datas</a>
+                </div>
+
+                <button id="mobile-menu-button" class="lg:hidden text-white focus:outline-none" aria-label="Abrir menu">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <div id="mobile-menu" class="hidden lg:hidden mt-4 pb-4 space-y-3">
+                <a href="https://www.vestibular.uem.br/" class="block text-white hover:text-uem-red transition py-2">Início</a>
+                <a href="https://www.vestibular.uem.br/chat.html" class="block text-white hover:text-uem-red transition py-2">Secretaria Virtual</a>
+                <a href="https://www.vestibular.uem.br/faq.html" class="block text-white hover:text-uem-red transition py-2">FAQ</a>
+                <a href="https://www.vestibular.uem.br/programacao.html" class="block text-white hover:text-uem-red transition py-2">Programação de Datas</a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto px-4 py-10 md:py-14">
+
+        <section class="max-w-5xl mx-auto mb-8 fade-in-up">
+            <div class="flex flex-wrap items-center gap-3 mb-4">
+                <a href="index.html" class="inline-flex items-center gap-2 text-white/70 hover:text-uem-red transition text-sm font-medium">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                    Voltar para o Resultado
+                </a>
+                <span class="text-white/30">|</span>
+                <a href="http://www.vestibular.uem.br/index.html" class="inline-flex items-center gap-2 text-white/70 hover:text-uem-red transition text-sm font-medium">
+                    Site Vestibular
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                    </svg>
+                </a>
+            </div>
+
+            <div class="inline-flex items-center gap-2 bg-uem-red/15 border border-uem-red/40 rounded-full px-4 py-1.5 mb-4">
+                <span class="text-xs font-semibold text-uem-red uppercase tracking-wider">Ordem Alfabética</span>
+            </div>
+
+            <h1 class="text-2xl md:text-4xl font-extrabold leading-tight">
+                Resultado do <span class="text-uem-red">Vestibular de Vestibular de Verão 2026</span>
+            </h1>
+            <p class="text-lg md:text-xl text-white/70 mt-2">Listão Geral</p>
+        </section>
+
+        <section class="list-card rounded-2xl p-4 md:p-6 max-w-5xl mx-auto fade-in-up delay-1">
+            <p class="text-white/70 text-sm md:text-base px-2 pt-2 pb-4 font-medium">Selecione o curso para baixar o PDF:</p>
+            <div class="course-list">
+                <a href="LG065021.pdf" class="course-row alt-white">
+                    <span class="course-name">Administração (Matutino-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065022.pdf" class="course-row alt-gray">
+                    <span class="course-name">Administração (Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065361.pdf" class="course-row alt-white">
+                    <span class="course-name">Agronomia (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065661.pdf" class="course-row alt-gray">
+                    <span class="course-name">Agronomia (Integral-Umuarama)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065201.pdf" class="course-row alt-white">
+                    <span class="course-name">Arquitetura e Urbanismo (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065202.pdf" class="course-row alt-gray">
+                    <span class="course-name">Arquitetura e Urbanismo (Noturno-Umuarama)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065551.pdf" class="course-row alt-white">
+                    <span class="course-name">Artes Cênicas (Matutino-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065552.pdf" class="course-row alt-gray">
+                    <span class="course-name">Artes Visuais (Vespertino-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065342.pdf" class="course-row alt-white">
+                    <span class="course-name">Biomedicina (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065343.pdf" class="course-row alt-gray">
+                    <span class="course-name">Bioquímica (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065316.pdf" class="course-row alt-white">
+                    <span class="course-name">Biotecnologia (Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065291.pdf" class="course-row alt-gray">
+                    <span class="course-name">Ciência da Computação (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065313.pdf" class="course-row alt-white">
+                    <span class="course-name">Ciências Biológicas - Bacharelado (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065314.pdf" class="course-row alt-gray">
+                    <span class="course-name">Ciências Biológicas - Licenciatura (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065312.pdf" class="course-row alt-white">
+                    <span class="course-name">Ciências Biológicas-Licenciatura (Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065031.pdf" class="course-row alt-gray">
+                    <span class="course-name">Ciências Contábeis (Matutino-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065813.pdf" class="course-row alt-white">
+                    <span class="course-name">Ciências Contábeis (Noturno-Cianorte)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065032.pdf" class="course-row alt-gray">
+                    <span class="course-name">Ciências Contábeis (Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065011.pdf" class="course-row alt-white">
+                    <span class="course-name">Ciências Econômicas (Matutino-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065012.pdf" class="course-row alt-gray">
+                    <span class="course-name">Ciências Econômicas (Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065134.pdf" class="course-row alt-white">
+                    <span class="course-name">Ciências Sociais-Bacharelado (Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065135.pdf" class="course-row alt-gray">
+                    <span class="course-name">Ciências Sociais-Licenciatura (Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065070.pdf" class="course-row alt-white">
+                    <span class="course-name">Comunicação e Multimeios (Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065817.pdf" class="course-row alt-gray">
+                    <span class="course-name">Design (Matutino-Cianorte)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065071.pdf" class="course-row alt-white">
+                    <span class="course-name">Direito (Matutino-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065072.pdf" class="course-row alt-gray">
+                    <span class="course-name">Direito (Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065331.pdf" class="course-row alt-white">
+                    <span class="course-name">Educação Física (Matutino-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065333.pdf" class="course-row alt-gray">
+                    <span class="course-name">Educação Física (Noturno-Ivaiporã)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065332.pdf" class="course-row alt-white">
+                    <span class="course-name">Educação Física (Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065371.pdf" class="course-row alt-gray">
+                    <span class="course-name">Enfermagem (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065591.pdf" class="course-row alt-white">
+                    <span class="course-name">Engenharia Agrícola (Integral-Cidade Gaúcha)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065601.pdf" class="course-row alt-gray">
+                    <span class="course-name">Engenharia Ambiental (Noturno-Umuarama)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065211.pdf" class="course-row alt-white">
+                    <span class="course-name">Engenharia Civil (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065212.pdf" class="course-row alt-gray">
+                    <span class="course-name">Engenharia Civil (Integral-Umuarama)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065411.pdf" class="course-row alt-white">
+                    <span class="course-name">Engenharia de Alimentos (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065412.pdf" class="course-row alt-gray">
+                    <span class="course-name">Engenharia de Alimentos (Noturno-Umuarama)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065285.pdf" class="course-row alt-white">
+                    <span class="course-name">Engenharia de Computação (Integral-Umuarama)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065286.pdf" class="course-row alt-gray">
+                    <span class="course-name">Engenharia de Controle e Automação - Inteligência Artificial (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065461.pdf" class="course-row alt-white">
+                    <span class="course-name">Engenharia de Produção (Noturno-Goioerê)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065421.pdf" class="course-row alt-gray">
+                    <span class="course-name">Engenharia de Produção-Agroindústria (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065431.pdf" class="course-row alt-white">
+                    <span class="course-name">Engenharia de Produção-Confecção Industrial (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065441.pdf" class="course-row alt-gray">
+                    <span class="course-name">Engenharia de Produção-Construção Civil (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065451.pdf" class="course-row alt-white">
+                    <span class="course-name">Engenharia de Produção-Software (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065283.pdf" class="course-row alt-gray">
+                    <span class="course-name">Engenharia de Software (Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065402.pdf" class="course-row alt-white">
+                    <span class="course-name">Engenharia Elétrica (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065401.pdf" class="course-row alt-gray">
+                    <span class="course-name">Engenharia Mecânica (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065221.pdf" class="course-row alt-white">
+                    <span class="course-name">Engenharia Química (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065713.pdf" class="course-row alt-gray">
+                    <span class="course-name">Engenharia Têxtil (Noturno-Goioerê)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065714.pdf" class="course-row alt-white">
+                    <span class="course-name">Engenharia Têxtil (Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065261.pdf" class="course-row alt-gray">
+                    <span class="course-name">Estatística (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065341.pdf" class="course-row alt-white">
+                    <span class="course-name">Farmácia (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065122.pdf" class="course-row alt-gray">
+                    <span class="course-name">Filosofia - Bacharelado (Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065236.pdf" class="course-row alt-white">
+                    <span class="course-name">Física Médica - Bacharelado (Vespertino e Noturno-Goioerê)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065234.pdf" class="course-row alt-gray">
+                    <span class="course-name">Física-Bacharelado (Vespertino e Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065233.pdf" class="course-row alt-white">
+                    <span class="course-name">Física-Licenciatura (Noturno-Goioerê)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065235.pdf" class="course-row alt-gray">
+                    <span class="course-name">Física-Licenciatura (Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065093.pdf" class="course-row alt-white">
+                    <span class="course-name">Geografia-Bacharelado (Matutino-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065095.pdf" class="course-row alt-gray">
+                    <span class="course-name">Geografia-Bacharelado (Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065094.pdf" class="course-row alt-white">
+                    <span class="course-name">Geografia-Licenciatura (Matutino-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065096.pdf" class="course-row alt-gray">
+                    <span class="course-name">Geografia-Licenciatura (Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065101.pdf" class="course-row alt-white">
+                    <span class="course-name">História (Matutino-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065103.pdf" class="course-row alt-gray">
+                    <span class="course-name">História (Noturno-Ivaiporã)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065102.pdf" class="course-row alt-white">
+                    <span class="course-name">História (Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065065.pdf" class="course-row alt-gray">
+                    <span class="course-name">Letras-Inglês-Licenciatura/Bacharelado (Matutino-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065041.pdf" class="course-row alt-white">
+                    <span class="course-name">Letras-Português-Licenciatura (Matutino-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065062.pdf" class="course-row alt-gray">
+                    <span class="course-name">Letras-Português/Francês-Licenciatura (Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065052.pdf" class="course-row alt-white">
+                    <span class="course-name">Letras-Português/Inglês-Licenciatura (Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065253.pdf" class="course-row alt-gray">
+                    <span class="course-name">Matemática-Bacharelado (Vespertino e Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065254.pdf" class="course-row alt-white">
+                    <span class="course-name">Matemática-Licenciatura (Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065381.pdf" class="course-row alt-gray">
+                    <span class="course-name">Medicina (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065651.pdf" class="course-row alt-white">
+                    <span class="course-name">Medicina Veterinária (Integral-Umuarama)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065819.pdf" class="course-row alt-gray">
+                    <span class="course-name">Moda (Matutino-Cianorte)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065502.pdf" class="course-row alt-white">
+                    <span class="course-name">Música-Bacharelado-Canto (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065508.pdf" class="course-row alt-gray">
+                    <span class="course-name">Música-Bacharelado-Composição (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065511.pdf" class="course-row alt-white">
+                    <span class="course-name">Música-Bacharelado-Contrabaixo (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065505.pdf" class="course-row alt-gray">
+                    <span class="course-name">Música-Bacharelado-Flauta Transversal (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065504.pdf" class="course-row alt-white">
+                    <span class="course-name">Música-Bacharelado-Piano (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065506.pdf" class="course-row alt-gray">
+                    <span class="course-name">Música-Bacharelado-Violino (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065510.pdf" class="course-row alt-white">
+                    <span class="course-name">Música-Bacharelado-Violoncelo (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065507.pdf" class="course-row alt-gray">
+                    <span class="course-name">Música-Bacharelado-Violão (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065501.pdf" class="course-row alt-white">
+                    <span class="course-name">Música-Licenciatura-Educação Musical (Matutino-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065321.pdf" class="course-row alt-gray">
+                    <span class="course-name">Nutrição (Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065391.pdf" class="course-row alt-white">
+                    <span class="course-name">Odontologia (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065081.pdf" class="course-row alt-gray">
+                    <span class="course-name">Pedagogia (Matutino-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065815.pdf" class="course-row alt-white">
+                    <span class="course-name">Pedagogia (Noturno-Cianorte)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065082.pdf" class="course-row alt-gray">
+                    <span class="course-name">Pedagogia (Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065111.pdf" class="course-row alt-white">
+                    <span class="course-name">Psicologia (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065241.pdf" class="course-row alt-gray">
+                    <span class="course-name">Química-Bacharelado (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065242.pdf" class="course-row alt-white">
+                    <span class="course-name">Química-Licenciatura (Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065141.pdf" class="course-row alt-gray">
+                    <span class="course-name">Secretariado Executivo Trilíngue (Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065136.pdf" class="course-row alt-white">
+                    <span class="course-name">Serviço Social (Noturno-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065611.pdf" class="course-row alt-gray">
+                    <span class="course-name">Tecnologia em Alimentos (Noturno-Umuarama)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065612.pdf" class="course-row alt-white">
+                    <span class="course-name">Tecnologia em Gastronomia (Matutino-Umuarama)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+                <a href="LG065351.pdf" class="course-row alt-gray">
+                    <span class="course-name">Zootecnia (Integral-Maringá)</span>
+                    <svg class="pdf-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </a>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="border-t border-white/5 py-6 mt-12">
+        <div class="container mx-auto px-4 text-center text-white/40 text-sm">
+            &copy; Comissão do Vestibular Unificado &middot; Universidade Estadual de Maringá
+        </div>
+    </footer>
+
+    <script>
+        var btn = document.getElementById('mobile-menu-button');
+        var menu = document.getElementById('mobile-menu');
+        btn.addEventListener('click', function () {
+            menu.classList.toggle('hidden');
+        });
+    </script>
+
+</body>
+</html>

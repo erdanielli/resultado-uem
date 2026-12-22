@@ -24,7 +24,9 @@ from .extracao import (
     Candidato,
     Curso,
     ExtracaoErro,
+    Repetida,
     Situacao,
+    acrescentar_candidato,
     interpretar_curso,
     interpretar_situacao,
     interpretar_vagas,
@@ -270,6 +272,7 @@ def _paginas_com_layout(texto: str, arquivo: str, ano: int):
 def interpretar_etapa12(texto: str, arquivo: str, etapa: int, ano: int) -> list[LinhaEtapa]:
     """Todas as linhas de um PDF das Etapas 1 ou 2."""
     saida: list[LinhaEtapa] = []
+    vistas: set[str] = set()
     for pagina, linha, layout, decl in _paginas_com_layout(texto, arquivo, ano):
         if layout is None:
             continue
@@ -278,7 +281,12 @@ def interpretar_etapa12(texto: str, arquivo: str, etapa: int, ano: int) -> list[
                 raise ExtracaoErro("layout da Etapa 3 num PDF das Etapas 1 e 2")
             if decl != etapa:
                 raise ExtracaoErro(f"o PDF é da etapa {decl}, não da {etapa}")
-            saida.append(interpretar_linha_e12(linha, layout))
+            nova = interpretar_linha_e12(linha, layout)
+            # sem classificação nem caso conhecido: nenhuma repetição é tolerada
+            if nova.inscricao in vistas:
+                raise ExtracaoErro(f"inscrição {nova.inscricao} repetida")
+            vistas.add(nova.inscricao)
+            saida.append(nova)
         except ExtracaoErro as exc:
             raise ExtracaoErro(f"{arquivo}, página {pagina}: {exc}") from None
     if not saida:
@@ -290,6 +298,7 @@ def interpretar_etapa12(texto: str, arquivo: str, etapa: int, ano: int) -> list[
 class ListaCursoPas:
     curso: Curso
     candidatos: list[CandidatoPas]
+    repetidas: list[Repetida] = field(default_factory=list)
 
 
 _RE_CURSO_VAGAS = re.compile(r"^(CURSO:.*?)\s+\(VAGAS:\s*(\d+)\)\s*$")
@@ -308,7 +317,8 @@ def interpretar_cabecalho_curso(linha: str) -> Curso:
 def interpretar_texto_e3(texto: str, arquivo: str, ano: int) -> ListaCursoPas | None:
     """Lista de curso da Etapa 3. ``None`` quando não há cabeçalho nem candidato."""
     curso: Curso | None = None
-    candidatos: list[CandidatoPas] = []
+    vistos: dict[str, CandidatoPas] = {}  # por inscrição, na ordem da lista
+    repetidas: list[Repetida] = []
     for pagina, conteudo in enumerate(texto.split("\f"), start=1):
         layout: Layout | None = None
         anterior = ""
@@ -340,16 +350,17 @@ def interpretar_texto_e3(texto: str, arquivo: str, ano: int) -> ListaCursoPas | 
                         raise ExtracaoErro("candidato antes do cabeçalho do curso")
                     if layout is None:
                         raise ExtracaoErro("candidato antes da linha de títulos de coluna")
-                    candidatos.append(interpretar_linha_e3(linha, layout))
+                    acrescentar_candidato(
+                        interpretar_linha_e3(linha, layout), vistos, repetidas, arquivo)
             except ExtracaoErro as exc:
                 raise ExtracaoErro(f"{arquivo}, página {pagina}: {exc}") from None
             if linha.strip():
                 anterior = linha
     if curso is None:
-        if candidatos:  # inalcançável: candidato exige curso
+        if vistos:  # inalcançável: candidato exige curso
             raise ExtracaoErro(f"{arquivo}: candidatos sem cabeçalho de curso")
         return None
-    return ListaCursoPas(curso, candidatos)
+    return ListaCursoPas(curso, list(vistos.values()), repetidas)
 
 
 # --------------------------------------------------------- verificações
@@ -391,6 +402,7 @@ class RelatorioExtracaoPas:
     etapa2: int = 0
     conferencias: int = 0
     listas_vazias: list[str] = field(default_factory=list)
+    repetidas: list[Repetida] = field(default_factory=list)
 
 
 def _pdfs(pasta: Path) -> list[Path]:
@@ -487,5 +499,5 @@ def extrair_edicao_pas(
             total += len(lista.candidatos)
     return RelatorioExtracaoPas(
         edicao.id, len(listas), total, len(etapas12[1][1]), len(etapas12[2][1]),
-        conferencias, vazias,
+        conferencias, vazias, [r for lista in listas for r in lista.repetidas],
     )

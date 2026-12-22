@@ -207,6 +207,37 @@ class ListaE3Test(unittest.TestCase):
         self.assertIn("x.pdf, página 1", str(ctx.exception))
 
 
+class LinhaRepetidaPasTest(unittest.TestCase):
+    def _e3(self, segunda):
+        return "\n".join([
+            "      RESULTADO DO PAS-UEM 2023 - ETAPA 3",
+            "      CURSO: 021 - Administração (Matutino-Maringá) (VAGAS: 16)", "",
+            TIT_E3_MAT, CAB_E3_MAT, E3_MAT, segunda, ""])
+
+    def test_etapa3_so_a_classificacao_difere(self):
+        segunda = E3_MAT.replace("         10    APROVADO", "         11    APROVADO")
+        lista = interpretar_texto_e3(self._e3(segunda), "a.pdf", 2023)
+        self.assertEqual([c.clas for c in lista.candidatos], [10])
+        (r,) = lista.repetidas
+        self.assertEqual((r.inscricao, r.clas_mantida, r.clas_ignorada), ("202118154-6", 10, 11))
+
+    def test_etapa3_outra_diferenca_e_erro(self):
+        segunda = E3_MAT.replace("APROVADO", "LISTA DE ESPERA")
+        with self.assertRaises(ExtracaoErro) as ctx:
+            interpretar_texto_e3(self._e3(segunda), "a.pdf", 2023)
+        for trecho in ("a.pdf", "página 1", "202118154-6"):
+            self.assertIn(trecho, str(ctx.exception))
+
+    def test_etapas_1_e_2_qualquer_repeticao_e_erro(self):
+        for etapa in (1, 2):
+            cab = CAB_E12_OBJ.replace("ETAPA 1", f"ETAPA {etapa}")
+            texto = pagina("", TIT_E12_OBJ, cab, L_OBJ, L_OBJ, etapa=etapa)
+            with self.assertRaises(ExtracaoErro) as ctx:
+                interpretar_etapa12(texto, "a.pdf", etapa, 2025)
+            for trecho in ("a.pdf", "página 1", "202506599-8"):
+                self.assertIn(trecho, str(ctx.exception))
+
+
 EDICAO = Edicao("PAS", 2025)
 E1 = pagina("", TIT_E12_OBJ, CAB_E12_OBJ, L_OBJ, L_AUS, ano=2025, etapa=1)
 E2 = pagina("", TIT_E12_OBJ, CAB_E12_OBJ.replace("ETAPA 1", "ETAPA 2"),
@@ -246,6 +277,13 @@ class ExtracaoPasSinteticaTest(unittest.TestCase):
         self.assertEqual(conn.execute("SELECT count(*) FROM resultado").fetchone()[0], 1)
         aus = conn.execute("SELECT count(*) FROM pas_etapa WHERE ausente = 1").fetchone()[0]
         self.assertEqual(aus, 1)
+        conn.close()
+
+    def test_linha_repetida_na_etapa3_vai_para_o_relatorio(self):
+        e3 = _e3("100.0", "111.0", "653.0")
+        linha = e3.strip().splitlines()[-1]
+        conn, rel = self._rodar(e3 + linha.replace(" 16    L.", " 17    L.") + "\n")
+        self.assertEqual((rel.resultados, [r.clas_ignorada for r in rel.repetidas]), (1, [17]))
         conn.close()
 
     def test_divergencia_com_a_etapa_anterior_nao_grava_nada(self):

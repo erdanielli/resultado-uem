@@ -73,8 +73,8 @@ CATALOGO: tuple[Edicao, ...] = tuple(
             Edicao("INV", 2023), Edicao("VER", 2023),
             Edicao("INV", 2024), Edicao("VER", 2024),
             Edicao("INV", 2025), Edicao("VER", 2025),
-            INVERNO_2026,
-            Edicao("PAS", 2023), Edicao("PAS", 2024), Edicao("PAS", 2025),
+            INVERNO_2026, Edicao("VER", 2026),
+            Edicao("PAS", 2023), Edicao("PAS", 2024), Edicao("PAS", 2025), Edicao("PAS", 2026),
         ),
         key=lambda e: e.ordem,
     )

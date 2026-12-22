@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Resultado do PAS 2026 - UEM">
+    <meta name="author" content="Giancarlo Lucca">
+    <title>Resultado do PAS 2026 - CVU UEM</title>
+
+    <link rel="icon" type="image/png" href="https://cvu.uem.br/favicon.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'uem-red': '#C41E3A',
+                        'uem-red-dark': '#9B1830',
+                        'uem-blue': '#00002F',
+                        'uem-blue-light': '#2A5A8F',
+                        'uem-gray': '#F5F5F0',
+                        'uem-dark': '#1A1A2E',
+                    },
+                    fontFamily: {
+                        'inter': ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background:
+                radial-gradient(circle at 20% 10%, rgba(196, 30, 58, 0.15) 0%, transparent 45%),
+                radial-gradient(circle at 80% 90%, rgba(42, 90, 143, 0.25) 0%, transparent 45%),
+                linear-gradient(135deg, #00002F 0%, #0a0a3d 50%, #00002F 100%);
+            min-height: 100vh;
+        }
+
+        .btn-result {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.35rem;
+            padding: 1.5rem 1.75rem;
+            border-radius: 0.85rem;
+            border: 1px solid rgba(255,255,255,0.12);
+            background: linear-gradient(160deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.01) 100%);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+            text-decoration: none;
+            color: white;
+            min-height: 170px;
+        }
+        .btn-result:hover {
+            transform: translateY(-3px);
+            border-color: rgba(196, 30, 58, 0.55);
+            box-shadow: 0 14px 34px rgba(196, 30, 58, 0.25);
+        }
+        .btn-result .btn-title {
+            font-weight: 800;
+            font-size: 1.25rem;
+            letter-spacing: 0.02em;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+        .btn-result .btn-desc {
+            font-size: 0.9rem;
+            color: rgba(255,255,255,0.72);
+            line-height: 1.45;
+        }
+        .btn-result .btn-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.2rem 0.65rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            border-radius: 999px;
+        }
+        .btn-result.general .btn-badge {
+            background: rgba(59, 130, 246, 0.18);
+            color: #93c5fd;
+            border: 1px solid rgba(59, 130, 246, 0.4);
+        }
+        .btn-result.approved .btn-badge {
+            background: rgba(34, 197, 94, 0.18);
+            color: #86efac;
+            border: 1px solid rgba(34, 197, 94, 0.4);
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.85); }
+        }
+        .pulse-dot { animation: pulse-dot 1.5s ease-in-out infinite; }
+
+        @keyframes fade-in-up {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in-up { animation: fade-in-up 0.8s ease-out both; }
+        .delay-1 { animation-delay: 0.1s; }
+        .delay-2 { animation-delay: 0.2s; }
+        .delay-3 { animation-delay: 0.3s; }
+    </style>
+</head>
+
+<body class="text-white">
+
+    <header class="bg-uem-blue/95 backdrop-blur-md shadow-lg sticky top-0 z-50 border-b border-white/5">
+        <nav class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <a href="https://www.vestibular.uem.br/" class="flex-shrink-0">
+                    <img src="https://www.vestibular.uem.br/images/logos/07-uem-cvu-site.png" alt="CVU - Vestibular UEM" class="h-14 md:h-16 hidden md:block">
+                    <img src="https://www.vestibular.uem.br/images/logos/3-mobile-uem-cvu.png" alt="CVU - Vestibular UEM" class="h-12 md:hidden">
+                </a>
+
+                <div class="hidden lg:flex items-center space-x-6">
+                    <a href="https://www.vestibular.uem.br/" class="text-white hover:text-uem-red transition font-medium">Início</a>
+                    <a href="https://www.vestibular.uem.br/chat.html" class="text-white hover:text-uem-red transition font-medium">Secretaria Virtual</a>
+                    <a href="https://www.vestibular.uem.br/faq.html" class="text-white hover:text-uem-red transition font-medium">FAQ</a>
+                    <a href="https://www.vestibular.uem.br/programacao.html" class="text-white hover:text-uem-red transition font-medium">Programação de Datas</a>
+                </div>
+
+                <button id="mobile-menu-button" class="lg:hidden text-white focus:outline-none" aria-label="Abrir menu">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <div id="mobile-menu" class="hidden lg:hidden mt-4 pb-4 space-y-3">
+                <a href="https://www.vestibular.uem.br/" class="block text-white hover:text-uem-red transition py-2">Início</a>
+                <a href="https://www.vestibular.uem.br/chat.html" class="block text-white hover:text-uem-red transition py-2">Secretaria Virtual</a>
+                <a href="https://www.vestibular.uem.br/faq.html" class="block text-white hover:text-uem-red transition py-2">FAQ</a>
+                <a href="https://www.vestibular.uem.br/programacao.html" class="block text-white hover:text-uem-red transition py-2">Programação de Datas</a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto px-4 py-10 md:py-16">
+
+        <section class="text-center max-w-4xl mx-auto mb-10">
+            <div class="inline-flex items-center gap-2 bg-green-500/15 border border-green-400/40 rounded-full px-4 py-1.5 mb-6 fade-in-up">
+                <span class="w-2 h-2 rounded-full bg-green-400 pulse-dot"></span>
+                <span class="text-sm font-medium text-green-300 uppercase tracking-wider">Resultado disponível</span>
+            </div>
+            <h1 class="text-3xl md:text-5xl lg:text-6xl font-extrabold leading-tight fade-in-up delay-1">
+                Resultado do <span class="text-uem-red">PAS 2026</span>
+            </h1>
+            <p class="text-lg md:text-xl text-white/70 mt-4 fade-in-up delay-2">Escolha a etapa para visualizar o resultado.</p>
+        </section>
+
+        <section class="max-w-6xl mx-auto fade-in-up delay-3">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <a href="etapa1_index.html" class="btn-result general">
+                    <span class="btn-title">
+                        <span class="btn-badge">Etapa 1</span>
+                        Etapa 1
+                    </span>
+                    <span class="btn-desc">Desempenho de todos os candidatos na primeira etapa do PAS.</span>
+                </a>
+                <a href="etapa2_index.html" class="btn-result general">
+                    <span class="btn-title">
+                        <span class="btn-badge">Etapa 2</span>
+                        Etapa 2
+                    </span>
+                    <span class="btn-desc">Desempenho de todos os candidatos na segunda etapa do PAS.</span>
+                </a>
+                <a href="etapa3_index.html" class="btn-result approved">
+                    <span class="btn-title">
+                        <span class="btn-badge">Etapa 3</span>
+                        Etapa 3
+                    </span>
+                    <span class="btn-desc">Aprovados, listão geral e cotas — resultado final.</span>
+                </a>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="border-t border-white/5 py-6 mt-12">
+        <div class="container mx-auto px-4 text-center text-white/40 text-sm">
+            &copy; Comissão do Vestibular Unificado &middot; Universidade Estadual de Maringá
+        </div>
+    </footer>
+
+    <script>
+        var btn = document.getElementById('mobile-menu-button');
+        var menu = document.getElementById('mobile-menu');
+        btn.addEventListener('click', function () {
+            menu.classList.toggle('hidden');
+        });
+    </script>
+
+</body>
+</html>

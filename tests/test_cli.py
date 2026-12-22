@@ -64,7 +64,7 @@ class ColetaCatalogoTest(unittest.TestCase):
         parser_args = type("A", (), {"edicao": "VER_2024"})()
         self.assertEqual([e.id for e in cli._edicoes(parser_args)], ["VER_2024"])
         parser_args.edicao = None
-        self.assertEqual(len(cli._edicoes(parser_args)), 10)
+        self.assertEqual(len(cli._edicoes(parser_args)), 12)
         parser_args.edicao = "PAS_2025"
         self.assertEqual([e.id for e in cli._edicoes(parser_args)], ["PAS_2025"])
 
@@ -90,6 +90,46 @@ class ExtracaoCatalogoTest(unittest.TestCase):
             n = conn.execute("SELECT count(*) FROM edicao WHERE codigo='VER_2023'").fetchone()[0]
             self.assertEqual(n, 1)  # dados anteriores intactos
             conn.close()
+
+
+def _lista(*linhas):
+    return "\n".join(["CURSO: 656 - Engenharia Ambiental (Integral-Umuarama)", *linhas, ""])
+
+
+class LinhaRepetidaTest(unittest.TestCase):
+    LINHA = "12345-6   FULANO DE TAL   100.0   80.0   180.0   10   L.Espera 1a. Op. (Univ)"
+
+    def _extrair(self, segundas):
+        """Uma edição por item de ``segundas``, cada uma com a linha e a sua segunda."""
+        edicoes = [Edicao("INV", 2023 + i) for i in range(len(segundas))]
+        textos = {f"{e.id}.pdf": _lista(self.LINHA, s) for e, s in zip(edicoes, segundas)}
+        out, err = io.StringIO(), io.StringIO()
+        with tempfile.TemporaryDirectory() as d:
+            for e in edicoes:
+                e.dir_cache(Path(d)).mkdir()
+                (e.dir_cache(Path(d)) / f"{e.id}.pdf").write_bytes(PDF)
+            conn = conectar(":memory:")
+            with mock.patch("resultado_uem.extracao.texto_do_pdf", lambda p: textos[p.name]), \
+                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                codigo = cli.executar_extracao(edicoes, conn, Path(d))
+            gravadas = [r["codigo"] for r in conn.execute("SELECT codigo FROM edicao ORDER BY ano")]
+            conn.close()
+        return codigo, out.getvalue(), err.getvalue(), gravadas
+
+    def test_repeticao_igual_e_relatada_sem_nome_e_sai_com_zero(self):
+        codigo, out, err, _ = self._extrair([self.LINHA.replace("   10   ", "   11   ")])
+        self.assertEqual(codigo, 0)
+        self.assertIn("  linha repetida ignorada: INV_2023.pdf, inscrição 12345-6 "
+                      "(mantida a classificação 10, ignorada a 11)\n", out)
+        self.assertNotIn("FULANO", out + err)
+
+    def test_repeticao_divergente_nao_impede_as_demais(self):
+        divergente = self.LINHA.replace("180.0", "181.0")
+        codigo, _, err, gravadas = self._extrair([divergente, self.LINHA])
+        self.assertEqual(codigo, 1)
+        self.assertIn("INV_2023", err)
+        self.assertIn("12345-6", err)
+        self.assertEqual(gravadas, ["INV_2024"])
 
 
 class ServirHostTest(unittest.TestCase):

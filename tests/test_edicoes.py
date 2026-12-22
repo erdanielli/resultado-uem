@@ -22,6 +22,7 @@ ESPERADO = {
     "INV_2025": (83, 21997, 9001, 2, 931, 21066, 95),
     "VER_2025": (90, 19590, 8018, 0, 959, 18631, 51),
     "INV_2026": (84, 25974, 10570, 23, 1114, 24860, 55),
+    "VER_2026": (94, 16175, 6792, 0, 1188, 14987, 88),
 }
 
 
@@ -78,19 +79,20 @@ class ContagensPorEdicaoTest(unittest.TestCase):
     def test_inv_2025(self): self._verifica("INV_2025")
     def test_ver_2025(self): self._verifica("VER_2025")
     def test_inv_2026(self): self._verifica("INV_2026")
+    def test_ver_2026(self): self._verifica("VER_2026")
 
-    def test_total_das_sete_edicoes(self):
+    def test_total_do_vestibular(self):
         if len(self.carregadas) != len(ESPERADO):
             self.skipTest("nem todas as edições estão coletadas")
         total = self.conn.execute("SELECT count(*) FROM resultado").fetchone()[0]
-        self.assertEqual(total, 152106)
+        self.assertEqual(total, 168281)
 
-    def test_busca_sobre_as_sete_edicoes(self):
+    def test_busca_sobre_o_vestibular(self):
         if len(self.carregadas) != len(ESPERADO):
             self.skipTest("nem todas as edições estão coletadas")
         import time
         indice = Indice.do_banco(self.conn)
-        self.assertEqual(len(indice.nomes), 40459)
+        self.assertEqual(len(indice.nomes), 43126)
         for q in ("pedro henrique de souza", "maria silva", "joao", "xyzqw"):
             t = time.perf_counter()
             indice.buscar(q)
@@ -112,6 +114,7 @@ ESPERADO_PAS = {
     "PAS_2023": (78, 1, 77, 3149, 3149, 613, 2536, 0, 10528, 6946, 0, 0),
     "PAS_2024": (81, 0, 81, 2899, 2899, 347, 2552, 0, 11002, 7725, 0, 0),
     "PAS_2025": (87, 0, 87, 9217, 3721, 730, 8487, 62, 11172, 7970, 1165, 537),
+    "PAS_2026": (89, 0, 89, 8255, 3164, 378, 7877, 4, 10287, 6644, 0, 0),
 }
 
 
@@ -146,7 +149,7 @@ class ContagensPASTest(unittest.TestCase):
 
     def setUp(self):
         if not self.completo:
-            self.skipTest("cache incompleto (rode a coleta das dez edições)")
+            self.skipTest("cache incompleto (rode a coleta das doze edições)")
 
     def _q(self, sql, *params):
         return self.conn.execute(sql, params).fetchone()[0]
@@ -180,6 +183,19 @@ class ContagensPASTest(unittest.TestCase):
     def test_pas_2023(self): self._verifica("PAS_2023")
     def test_pas_2024(self): self._verifica("PAS_2024")
     def test_pas_2025(self): self._verifica("PAS_2025")
+    def test_pas_2026(self): self._verifica("PAS_2026")
+
+    def test_linha_repetida_do_verao_2026(self):
+        relatadas = {c: r.repetidas for c, r in self.relatorios.items() if r.repetidas}
+        self.assertEqual(list(relatadas), ["VER_2026"])
+        (r,) = relatadas["VER_2026"]
+        self.assertEqual((r.arquivo, r.clas_mantida, r.clas_ignorada), ("LG065601.pdf", 10, 11))
+        linhas = self.conn.execute(
+            "SELECT r.clas FROM resultado r JOIN curso c ON c.id = r.curso_id"
+            " JOIN edicao e ON e.id = c.edicao_id"
+            " WHERE e.codigo = 'VER_2026' AND c.arquivo = ? AND r.inscricao = ?",
+            (r.arquivo, r.inscricao)).fetchall()
+        self.assertEqual([linha["clas"] for linha in linhas], [10])
 
     def test_lista_vazia_do_pas_2023(self):
         self.assertEqual(self.relatorios["PAS_2023"].listas_vazias, ["LG3051501.pdf"])
@@ -187,22 +203,23 @@ class ContagensPASTest(unittest.TestCase):
     def test_totais_do_catalogo(self):
         self.assertEqual(self._q(
             "SELECT count(*) FROM resultado r JOIN curso c ON c.id = r.curso_id"
-            " JOIN edicao e ON e.id = c.edicao_id WHERE e.tipo != 'PAS'"), 152106)
+            " JOIN edicao e ON e.id = c.edicao_id WHERE e.tipo != 'PAS'"), 168281)
         self.assertEqual(self._q(
             "SELECT count(*) FROM resultado r JOIN curso c ON c.id = r.curso_id"
-            " JOIN edicao e ON e.id = c.edicao_id WHERE e.tipo = 'PAS'"), 15265)
-        self.assertEqual(self._q("SELECT count(*) FROM pas_etapa"), 55343)
-        self.assertEqual(self._q("SELECT count(*) FROM edicao"), 10)
+            " JOIN edicao e ON e.id = c.edicao_id WHERE e.tipo = 'PAS'"), 23520)
+        self.assertEqual(self._q("SELECT count(*) FROM pas_etapa"), 72274)
+        self.assertEqual(self._q("SELECT count(*) FROM edicao"), 12)
 
     def test_conferencia_cronologica_sem_divergencia(self):
         # a extração concluiu sem erro e conferiu notas de E1/E2 de fato
         self.assertGreater(self.relatorios["PAS_2024"].conferencias, 0)
         self.assertGreater(self.relatorios["PAS_2025"].conferencias, 0)
+        self.assertEqual(self.relatorios["PAS_2026"].conferencias, 16510)
 
-    def test_busca_sobre_as_dez_edicoes(self):
+    def test_busca_sobre_as_doze_edicoes(self):
         import time
         indice = Indice.do_banco(self.conn)
-        self.assertEqual(len(indice.nomes), 68488)
+        self.assertEqual(len(indice.nomes), 80055)
         for q in ("pedro henrique de souza", "maria silva", "joao", "xyzqw"):
             t = time.perf_counter()
             indice.buscar(q)
