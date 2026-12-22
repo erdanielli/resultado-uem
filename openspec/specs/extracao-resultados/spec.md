@@ -12,7 +12,8 @@ candidato, inclusive marcadores que o cabeçalho do PDF não anuncia.
 
 O sistema DEVE extrair toda linha de candidato das listas de uma edição e DEVE
 falhar explicitamente quando encontrar uma linha de candidato que não consiga
-interpretar, em vez de descartá-la em silêncio.
+interpretar, em vez de descartá-la em silêncio. A única linha que não gera registro é
+a repetida, que é relatada.
 
 #### Scenario: Edição do Inverno 2026
 
@@ -30,6 +31,12 @@ interpretar, em vez de descartá-la em silêncio.
 - **AND** o Verão 2024 produz 17.116 registros, 7.061 inscrições e 89 cursos
 - **AND** o Inverno 2025 produz 21.997 registros, 9.001 inscrições e 83 cursos
 - **AND** o Verão 2025 produz 19.590 registros, 8.018 inscrições e 90 cursos
+
+#### Scenario: Edição do Verão 2026
+
+- **WHEN** a extração é executada sobre as 94 listas do Verão 2026
+- **THEN** o sistema produz 16.175 registros, 6.792 inscrições e 94 cursos
+- **AND** relata uma linha repetida ignorada
 
 #### Scenario: Linha de candidato não interpretável
 
@@ -83,6 +90,11 @@ sistema DEVE reconhecer esse marcador como campo próprio.
 - **THEN** estão marcados com empate 2 registros no Inverno 2023, 0 no Verão 2023,
   0 no Inverno 2024, 15 no Verão 2024, 2 no Inverno 2025 e 0 no Verão 2025
 - **AND** nenhum registro tem o marcador `*` dentro do campo de situação
+
+#### Scenario: Verão 2026 sem empates
+
+- **WHEN** a extração conclui sobre as listas do Verão 2026
+- **THEN** nenhum registro está marcado com empate no escore final
 
 ### Requirement: Decomposição da situação do candidato
 
@@ -150,6 +162,13 @@ concorrência e cota de origem da vaga, preservando também o texto original.
 - **AND** o Verão 2025 tem 959 aprovados, 18.631 em lista de espera e 51 com cota
   de origem
 
+#### Scenario: Verão 2026 por resultado
+
+- **WHEN** a extração conclui sobre as listas do Verão 2026
+- **THEN** 1.188 registros têm resultado aprovado
+- **AND** 14.987 registros têm resultado lista de espera
+- **AND** 88 registros indicam cota de origem da vaga
+
 ### Requirement: Decomposição do curso
 
 O sistema DEVE registrar, para cada curso, seu código, seu nome, seu turno e seu
@@ -212,11 +231,11 @@ gravados de nenhuma outra.
 
 #### Scenario: Extração sem edição indicada
 
-- **WHEN** a extração é executada sem indicar edição e o cache tem as sete edições
-  do vestibular e as três do PAS
-- **THEN** o banco passa a conter as dez edições
-- **AND** 152.106 registros de candidato-curso do vestibular
-- **AND** 15.265 registros de candidato-curso da Etapa 3 do PAS e 55.343 registros das
+- **WHEN** a extração é executada sem indicar edição e o cache tem as oito edições
+  do vestibular e as quatro do PAS
+- **THEN** o banco passa a conter as doze edições
+- **AND** 168.281 registros de candidato-curso do vestibular
+- **AND** 23.520 registros de candidato-curso da Etapa 3 do PAS e 72.274 registros das
   Etapas 1 e 2
 
 #### Scenario: Falha em uma edição
@@ -250,13 +269,14 @@ que comece por inscrição e não seja interpretável DEVE interromper a ediçã
 #### Scenario: Contagens da Etapa 1
 
 - **WHEN** a extração conclui sobre a Etapa 1 de cada edição do PAS
-- **THEN** o PAS 2023 tem 10.528 registros, o PAS 2024 tem 11.002 e o PAS 2025 tem
-  11.172
+- **THEN** o PAS 2023 tem 10.528 registros, o PAS 2024 tem 11.002, o PAS 2025 tem
+  11.172 e o PAS 2026 tem 10.287
 
 #### Scenario: Contagens da Etapa 2
 
 - **WHEN** a extração conclui sobre a Etapa 2 de cada edição do PAS
-- **THEN** o PAS 2023 tem 6.946 registros, o PAS 2024 tem 7.725 e o PAS 2025 tem 7.970
+- **THEN** o PAS 2023 tem 6.946 registros, o PAS 2024 tem 7.725, o PAS 2025 tem 7.970
+  e o PAS 2026 tem 6.644
 
 #### Scenario: Layout por matéria
 
@@ -267,7 +287,7 @@ que comece por inscrição e não seja interpretável DEVE interromper a ediçã
 #### Scenario: Layout por objetivas
 
 - **WHEN** a linha traz as colunas `QUESTÕES OBJETIVAS`, `RED` e `TOTAL ETAPA`, como
-  em 2025
+  em 2025 e 2026
 - **THEN** o registro tem as objetivas, a redação e o total da etapa
 
 #### Scenario: Ausente na etapa
@@ -275,6 +295,7 @@ que comece por inscrição e não seja interpretável DEVE interromper a ediçã
 - **WHEN** a linha traz `AUS` nas notas e a situação `AUSENTE`
 - **THEN** o registro indica ausência em vez de atribuir notas
 - **AND** o PAS 2025 tem 1.165 ausentes na Etapa 1 e 537 na Etapa 2
+- **AND** o PAS 2026 não tem ausentes em nenhuma das duas
 
 #### Scenario: Inscrição do PAS
 
@@ -341,6 +362,7 @@ registrando também as notas de Etapa 3, Etapa 2 e Etapa 1 que compõem o escore
 - **THEN** o PAS 2023 tem 3.149 registros, 3.149 inscrições e 77 cursos
 - **AND** o PAS 2024 tem 2.899 registros, 2.899 inscrições e 81 cursos
 - **AND** o PAS 2025 tem 9.217 registros, 3.721 inscrições e 87 cursos
+- **AND** o PAS 2026 tem 8.255 registros, 3.164 inscrições e 89 cursos
 
 #### Scenario: Notas por etapa na Etapa 3
 
@@ -354,6 +376,8 @@ registrando também as notas de Etapa 3, Etapa 2 e Etapa 1 que compõem o escore
 - **THEN** o PAS 2023 tem 613 aprovados e 2.536 em lista de espera
 - **AND** o PAS 2024 tem 347 aprovados e 2.552 em lista de espera
 - **AND** o PAS 2025 tem 730 aprovados, 8.487 em lista de espera e 62 registros com
+  cota de origem
+- **AND** o PAS 2026 tem 378 aprovados, 7.877 em lista de espera e 4 registros com
   cota de origem
 
 #### Scenario: Vagas na linha do curso
@@ -413,3 +437,50 @@ opção e cota como não informadas quando a lista não as publica.
 - **WHEN** a situação publicada é `Ct.Soc-3**<-Ct.Soc`
 - **THEN** o registro indica resultado aprovado, 3ª opção e cota social
 - **AND** indica a cota social como origem da vaga
+
+### Requirement: Linha repetida na lista de um curso
+
+A lista publicada de um curso pode trazer a mesma inscrição mais de uma vez. Quando as
+linhas são iguais em tudo menos na classificação, o sistema DEVE manter a primeira,
+ignorar as demais e relatar cada linha ignorada. Vale para as listas do vestibular e
+da Etapa 3 do PAS.
+
+#### Scenario: Candidato repetido em Engenharia Ambiental
+
+- **WHEN** a lista `LG065601.pdf` do Verão 2026 traz a mesma inscrição nas posições 10 e
+  11, com nome, notas e situação iguais
+- **THEN** a inscrição tem um único registro nesse curso, com a classificação 10
+- **AND** a edição é gravada e o comando não termina com erro por causa da repetição
+
+#### Scenario: Relato da linha ignorada
+
+- **WHEN** a extração ignora uma linha repetida
+- **THEN** a saída do comando identifica o arquivo, a inscrição, a classificação mantida
+  e a ignorada
+- **AND** não traz o nome do candidato
+
+#### Scenario: Mesma inscrição em cursos diferentes
+
+- **WHEN** a mesma inscrição aparece uma vez na lista de cada curso escolhido
+- **THEN** cada curso mantém o seu registro e nada é relatado como repetido
+
+### Requirement: Repetição divergente interrompe a edição
+
+Quando a mesma inscrição se repete numa lista de curso com outra diferença além da
+classificação, ou se repete no PDF das Etapas 1 ou 2 do PAS, o sistema DEVE
+interromper aquela edição com erro, sem escolher uma das linhas.
+
+#### Scenario: Notas diferentes na repetição
+
+- **WHEN** uma lista de curso traz a mesma inscrição duas vezes com notas, nome ou
+  situação diferentes
+- **THEN** a extração dessa edição encerra com erro identificando o arquivo, a página e
+  a inscrição
+- **AND** os dados dessa edição no banco permanecem como estavam antes da execução
+- **AND** as demais edições são extraídas normalmente
+
+#### Scenario: Inscrição repetida na Etapa 1
+
+- **WHEN** o PDF da Etapa 1 de uma edição do PAS traz a mesma inscrição duas vezes
+- **THEN** a extração dessa edição encerra com erro identificando o arquivo, a página e
+  a inscrição

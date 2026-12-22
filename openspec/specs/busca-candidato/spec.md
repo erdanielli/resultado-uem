@@ -98,8 +98,8 @@ A busca DEVE responder em tempo interativo sobre a edição completa.
 
 #### Scenario: Busca sobre todas as edições
 
-- **WHEN** uma busca é feita sobre as sete edições do vestibular e as três do PAS
-  carregadas, que somam 68.488 nomes distintos
+- **WHEN** uma busca é feita sobre as oito edições do vestibular e as quatro do PAS
+  carregadas, que somam 80.055 nomes distintos
 - **THEN** a resposta leva menos de 300 ms
 
 ### Requirement: Consulta vazia ou curta demais

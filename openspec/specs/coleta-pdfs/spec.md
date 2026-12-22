@@ -34,6 +34,11 @@ mantida à mão.
 - **THEN** o sistema registra 80 listas no Inverno 2023, 86 no Verão 2023, 76 no
   Inverno 2024, 89 no Verão 2024, 83 no Inverno 2025 e 90 no Verão 2025
 
+#### Scenario: Edição do Verão 2026
+
+- **WHEN** a coleta é executada para a edição Verão 2026
+- **THEN** o sistema registra 94 listas a coletar
+
 #### Scenario: Página de índice indisponível
 
 - **WHEN** a página de índice da edição não pode ser obtida
@@ -99,8 +104,8 @@ padrão, coletar todas as edições dessa relação. DEVE também permitir colet
 
 - **WHEN** o usuário consulta quais edições o sistema suporta
 - **THEN** a relação contém Inverno e Verão de 2023, Inverno e Verão de 2024,
-  Inverno e Verão de 2025 e Inverno 2026
-- **AND** contém o PAS 2023, o PAS 2024 e o PAS 2025
+  Inverno e Verão de 2025 e Inverno e Verão de 2026
+- **AND** contém o PAS 2023, o PAS 2024, o PAS 2025 e o PAS 2026
 
 #### Scenario: Coleta sem edição indicada
 
@@ -132,6 +137,8 @@ padrão, coletar todas as edições dessa relação. DEVE também permitir colet
 Para uma edição do PAS, o sistema DEVE coletar o PDF único da Etapa 1, o PDF único da
 Etapa 2 e as listas por curso da Etapa 3. As listas por curso DEVEM ser descobertas no
 listão da Etapa 3 publicado pela edição, e não numa relação de cursos mantida à mão.
+Os PDFs das Etapas 1 e 2 DEVEM ser encontrados tanto no índice da edição quanto na
+página própria da etapa ligada por ele.
 
 #### Scenario: PAS 2025
 
@@ -144,7 +151,22 @@ listão da Etapa 3 publicado pela edição, e não numa relação de cursos mant
 
 - **WHEN** a coleta é executada para cada edição do PAS
 - **THEN** o sistema registra 78 listas por curso da Etapa 3 no PAS 2023, 81 no
-  PAS 2024 e 87 no PAS 2025
+  PAS 2024, 87 no PAS 2025 e 89 no PAS 2026
+
+#### Scenario: Etapas 1 e 2 em páginas próprias
+
+- **WHEN** a coleta é executada para o PAS 2026, cujo índice não traz os PDFs das
+  Etapas 1 e 2, e sim links para `etapa1_index.html` e `etapa2_index.html`
+- **THEN** o sistema obtém a página de cada etapa e registra o PDF que ela publica
+- **AND** registra 91 arquivos a coletar no total
+
+#### Scenario: PDF da etapa não encontrado
+
+- **WHEN** nem o índice da edição nem a página da etapa trazem o PDF da Etapa 1 ou
+  da Etapa 2, ou a página da etapa não pode ser obtida
+- **THEN** o sistema encerra a coleta dessa edição com erro identificando a edição, a
+  etapa e o endereço consultado
+- **AND** não altera o cache local
 
 #### Scenario: Listão da Etapa 3 em endereço diferente
 
